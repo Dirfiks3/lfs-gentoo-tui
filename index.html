@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="css/style.css" />
     
     <style>
-        body { background-color: #0a0a0a; color: #fff; margin: 0; font-family: monospace; }
+        body { background-color: #0b0f0c; color: #d7ddd7; margin: 0; font-family: "IBM Plex Mono", "DejaVu Sans Mono", "Liberation Mono", monospace; }
         .screen { display: none; }
         .screen.active { display: block; }
     </style>
@@ -73,109 +73,116 @@
          ========================================================================= -->
     <div id="app-container">
 
-        <!-- ЭКРАН 0: ЗАГРУЗЧИК (BIOS/GRUB) -->
-        <section id="screen-boot" class="screen">
+        <!-- ЭКРАН 0: ЗАГРУЗКА (BIOS/BOOT) -->
+        <section id="screen-boot" class="screen active">
             <div class="boot-container">
-                <pre class="boot-ascii">
-    _  __ _____ ____    ____ _____ _   _ _____ _____ ____    _____ _   _ ___ 
-   | |/ _|  ___/ ___|  / ___| ____| \ | |_   _| ____/ ___|  |_   _| | | |_ _|
-   | | |_| |_  \___ \ | |  _|  _| |  \| | | | |  _| \___ \    | | | | | || |
-   | |  _|  _|  ___) || |_| | |___| |\  | | | | |___ ___) |   | | | |_| || |
-   |_|_| |_|   |____/  \____|_____|_| \_| |_| |_____|____/    |_|  \___/|___|
-                </pre>
-                <div class="boot-info">
-                    <p>lfs-gentoo-tui Bootloader v1.0</p>
-                    <p>Initializing virtual hardware... [OK]</p>
-                    <p>Mounting virtual filesystems... [OK]</p>
-                    <p>Loading kernel modules... [OK]</p>
-                    <br>
-                    <p class="blink-text">Press any key to continue...</p>
+                <div class="boot-log" id="boot-log">
+                    <p class="boot-line dim">GNU GRUB  version 2.12</p>
+                    <p class="boot-line dim">&nbsp;</p>
+                    <p class="boot-line">Booting 'Gentoo/LFS Live Environment (amd64)'</p>
+                    <p class="boot-line dim">&nbsp;</p>
+                    <p class="boot-line">[    0.000000] Linux version 6.6.52-gentoo-dist (dist-kernel@gentoo.org)</p>
+                    <p class="boot-line">[    0.000000] Command line: BOOT_IMAGE=/vmlinuz root=live:CDLABEL=GENTOO ro</p>
+                    <p class="boot-line">[    0.184211] x86/fpu: Supporting XSAVE feature 0x001: 'x87 floating point registers'</p>
+                    <p class="boot-line">[    0.421903] pci 0000:00:02.0: VGA compatible controller: Virtual GPU</p>
+                    <p class="boot-line">[    0.882114] virtio_blk virtio2: [vda] 134217728 sectors (68.7 GB)</p>
+                    <p class="boot-line">[    1.204551] sr 0:0:0:0: [sr0] Attached scsi CD-ROM</p>
+                    <p class="boot-line ok">[  OK  ] Mounted /run/initramfs/live.</p>
+                    <p class="boot-line ok">[  OK  ] Reached target Basic System.</p>
+                    <p class="boot-line ok">[  OK  ] Started OpenRC on /dev/tty1.</p>
+                    <p class="boot-line dim">&nbsp;</p>
+                    <p class="boot-line">livecd login: <span class="boot-cursor">root</span></p>
+                    <p class="boot-line dim">&nbsp;</p>
+                    <p class="boot-line blink-text" id="boot-continue">Press any key or click to enter the live environment...</p>
                 </div>
             </div>
         </section>
 
-        <!-- ЭКРАН 1: ВЫБОР ДИСТРИБУТИВА -->
-        <section id="screen-choice" class="screen active">
-            <div class="choice-box">
-                <div class="menu-header">
-                    <h1 class="main-title">lfs-gentoo-tui</h1>
-                    <p class="subtitle">// INSTALLATION SIMULATOR</p>
-                </div>
-                
-                <div class="menu-divider"></div>
-                
-                <div class="menu-instructions">
-                    <p>ВЫБЕРИТЕ ЦЕЛЕВУЮ СИСТЕМУ</p>
-                    <p class="hint">Внимание: установка требует ручной компиляции и займет реальное время.</p>
-                </div>
+        <!-- ЭКРАН 1: ВЫБОР ДИСТРИБУТИВА (TTY) -->
+        <section id="screen-choice" class="screen">
+            <div class="choice-tty">
+                <div class="choice-tty-inner">
+                    <pre class="choice-ascii">
+  _     _____ ____      __     ____            _              
+ | |   |  ___/ ___|    / /    / ___| ___ _ __ | |_ ___   ___  
+ | |   | |_  \___ \   / /    | |  _ / _ \ '_ \| __/ _ \ / _ \ 
+ | |___|  _|  ___) | / /     | |_| |  __/ | | | || (_) | (_) |
+ |_____|_|   |____/ /_/       \____|\___|_| |_|\__\___/ \___/ 
+                    </pre>
+                    <div class="choice-meta">
+                        <p>Live environment: minimal amd64 &bull; kernel 6.6.52 &bull; shell: bash</p>
+                        <p class="dim">Это учебный симулятор. Команды нужно вводить вручную — как в реальной установке.</p>
+                    </div>
 
-                <div class="choice-cards">
-                    <!-- LFS -->
-                    <button class="card card-lfs" data-distro="lfs">
-                        <div class="card-icon-wrapper">
-                            <svg class="card-logo"><use href="#icon-terminal"></use></svg>
-                        </div>
-                        <div class="card-content">
-                            <span class="card-name">Linux From Scratch</span>
-                            <span class="card-version">v12.2</span>
-                            <span class="card-desc">Собери ядро и ~150 пакетов с нуля. Идеальное понимание работы Linux. Никаких бинарников.</span>
-                            <div class="card-diff">
-                                <span>СЛОЖНОСТЬ:</span>
-                                <div class="progress-bar-small"><div style="width: 100%"></div></div>
-                            </div>
-                        </div>
-                    </button>
-                    
-                    <!-- Gentoo -->
-                    <button class="card card-gentoo" data-distro="gentoo">
-                        <div class="card-icon-wrapper">
-                            <svg class="card-logo"><use href="#icon-settings"></use></svg>
-                        </div>
-                        <div class="card-content">
-                            <span class="card-name">Gentoo Linux</span>
-                            <span class="card-version">Stage3 (OpenRC)</span>
-                            <span class="card-desc">Метадистрибутив с Portage. Настрой USE-флаги и скомпилируй мир под себя.</span>
-                            <div class="card-diff">
-                                <span>СЛОЖНОСТЬ:</span>
-                                <div class="progress-bar-small"><div style="width: 80%"></div></div>
-                            </div>
-                        </div>
-                    </button>
-                </div>
+                    <div class="choice-prompt-block">
+                        <p class="choice-heading">Select target system</p>
+                        <p class="dim">Use mouse or press <kbd>1</kbd> / <kbd>2</kbd>, then Enter.</p>
+                    </div>
 
-                <div class="menu-footer">
-                    <p class="dim">(c) 2026 lfs-gentoo-tui Project. MIT License.</p>
+                    <div class="choice-list">
+                        <button class="choice-item card-lfs" data-distro="lfs" data-index="1">
+                            <span class="choice-num">[1]</span>
+                            <span class="choice-body">
+                                <span class="choice-name">Linux From Scratch 12.2</span>
+                                <span class="choice-desc">Manual build from source. Toolchain, chroot, kernel, bootloader. No package manager.</span>
+                                <span class="choice-tags"><span class="tag">source-only</span><span class="tag">LFS book</span><span class="tag tag-hard">hard</span></span>
+                            </span>
+                        </button>
+
+                        <button class="choice-item card-gentoo" data-distro="gentoo" data-index="2">
+                            <span class="choice-num">[2]</span>
+                            <span class="choice-body">
+                                <span class="choice-name">Gentoo Linux (stage3, OpenRC)</span>
+                                <span class="choice-desc">Stage3 tarball, Portage, @world, genkernel/manual kernel, GRUB. Real Gentoo workflow.</span>
+                                <span class="choice-tags"><span class="tag">portage</span><span class="tag">openrc</span><span class="tag tag-mid">advanced</span></span>
+                            </span>
+                        </button>
+                    </div>
+
+                    <div class="choice-footer">
+                        <p><span class="prompt-sign">root@livecd ~ #</span> <span class="choice-hint" id="choice-hint">select a system to begin...</span><span class="cursor-block">█</span></p>
+                        <p class="dim choice-note">Tip: after install you get a small desktop to explore the installed system.</p>
+                    </div>
                 </div>
             </div>
         </section>
 
         <!-- =======================================================================
-             ЭКРАН 2: УСТАНОВКА (ИДЕАЛЬНЫЙ ТЕРМИНАЛ)
-             Здесь мы убрали все лишнее, оставив только чистый CMD.
+             ЭКРАН 2: УСТАНОВКА (LIVECD TTY)
              ======================================================================= -->
         <section id="screen-install" class="screen">
-            <div class="terminal-window">
-                
-                <!-- Скрытый заголовок (нужен для JS, чтобы определять дистрибутив) -->
-                <div id="install-title" style="display:none;">root@livecd</div>
+            <div class="install-shell">
+                <div class="install-topbar">
+                    <div class="install-topbar-left">
+                        <span class="tty-dot"></span>
+                        <span class="tty-name">tty1</span>
+                        <span class="tty-sep">/</span>
+                        <span class="tty-title" id="install-title">root@livecd</span>
+                    </div>
+                    <div class="install-topbar-right">
+                        <span id="status-phase">READY</span>
+                        <span class="tty-sep">|</span>
+                        <span id="status-eta">ETA: --:--:--</span>
+                        <span class="tty-sep">|</span>
+                        <span id="status-percent">0.0%</span>
+                    </div>
+                </div>
 
-                <!-- Тело терминала (логи) -->
                 <div class="term-body" id="install-term" tabindex="0"></div>
-                
-                <!-- Строка ввода -->
+
                 <div class="term-inputline" id="install-inputline" style="display: none;">
-                    <span class="prompt" id="install-prompt">root@livecd:~#</span>
-                    <input type="text" id="install-input" class="term-in" autocomplete="off" spellcheck="false" autofocus aria-label="Ввод команды" />
+                    <span class="prompt" id="install-prompt">root@livecd ~ #</span>
+                    <input type="text" id="install-input" class="term-in" autocomplete="off" spellcheck="false" autocapitalize="off" aria-label="Command input" />
                 </div>
 
-                <!-- Статусбар снизу -->
-                <div class="term-statusbar">
-                    <span id="status-phase">READY</span>
-                    <span id="status-eta">ETA: --:--:--</span>
-                    <span id="status-percent">0.0%</span>
+                <div class="install-bottombar">
                     <div class="status-progress"><div class="progress-fill" id="install-progress"></div></div>
+                    <div class="install-helpkeys">
+                        <span><kbd>Enter</kbd> run</span>
+                        <span><kbd>Tab</kbd> focus</span>
+                        <span class="dim">type commands exactly as shown in the hint</span>
+                    </div>
                 </div>
-
             </div>
         </section>
 

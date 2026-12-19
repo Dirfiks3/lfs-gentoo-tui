@@ -122,44 +122,30 @@
             
             const id = 'win-' + (++winSeq);
             
-            const node = document.createElement('div');
-            node.className = 'app-window';
+            const de = DESKTOP_ENVIRONMENTS[currentDEKey];
+            const tpl = $('window-template');
+            const node = tpl ? tpl.content.firstElementChild.cloneNode(true) : document.createElement('div');
+            if (!tpl) {
+                node.className = 'app-window';
+                node.innerHTML = '<div class="win-titlebar"><div class="win-title-left"><span class="win-icon"></span><span class="win-title"></span></div><div class="win-controls"><button class="win-btn win-min">_</button><button class="win-btn win-max">□</button><button class="win-btn win-close">X</button></div></div><div class="win-body"></div>';
+            }
             node.dataset.winId = id;
             node.style.width = width;
             node.style.height = height;
             node.style.left = x ? `${x}px` : `${80 + (winSeq % 5) * 30}px`;
             node.style.top = y ? `${y}px` : `${60 + (winSeq % 5) * 30}px`;
             node.style.zIndex = ++zIndexCounter;
-            
-            // Применяем стиль окна в зависимости от DE
-            const de = DESKTOP_ENVIRONMENTS[currentDEKey];
             node.style.borderRadius = de.windowStyle.radius;
             node.style.border = de.windowStyle.border;
             node.style.boxShadow = de.windowStyle.shadow;
 
-            // Шапка окна
-            const titleBar = document.createElement('div');
-            titleBar.className = 'win-titlebar';
-            titleBar.innerHTML = `
-                <div class="win-title-left">
-                    <span class="win-icon">${icon || '>_'}</span>
-                    <span class="win-title">${esc(title)}</span>
-                </div>
-                <div class="win-controls">
-                    <button class="win-btn win-min">_</button>
-                    <button class="win-btn win-max">□</button>
-                    <button class="win-btn win-close">X</button>
-                </div>
-            `;
-            
-            // Тело окна
-            const body = document.createElement('div');
-            body.className = 'win-body';
+            node.querySelector('.win-icon').textContent = icon || '>_';
+            node.querySelector('.win-title').textContent = title;
+            const body = node.querySelector('.win-body');
             if (contentHtml) body.innerHTML = contentHtml;
-            
-            node.appendChild(titleBar);
-            node.appendChild(body);
+
             $('windows-container').appendChild(node);
+            const titleBar = node.querySelector('.win-titlebar');
 
             // Кнопка на панели задач
             const taskBtn = document.createElement('button');
@@ -180,7 +166,6 @@
 
             // События
             node.addEventListener('mousedown', () => this.focusWindow(id));
-            
             titleBar.querySelector('.win-close').onclick = (e) => { e.stopPropagation(); this.closeWindow(id); };
             titleBar.querySelector('.win-min').onclick = (e) => { e.stopPropagation(); this.minimizeWindow(id); };
             titleBar.querySelector('.win-max').onclick = (e) => { e.stopPropagation(); this.maximizeWindow(id); };
@@ -361,8 +346,8 @@
         // ---------------------------------------------------------
         openTerminal: function() {
             const de = DESKTOP_ENVIRONMENTS[currentDEKey];
-            
-            const html = `
+            const tpl = $('app-terminal');
+            const html = tpl ? tpl.innerHTML : `
                 <div class="term-app">
                     <div class="term-out"></div>
                     <div class="term-inputline">
@@ -375,8 +360,8 @@
             const node = WM.createWindow({
                 title: de.terminalName,
                 icon: '>_',
-                width: '750px',
-                height: '480px',
+                width: '760px',
+                height: '500px',
                 contentHtml: html
             });
 

@@ -1,1186 +1,693 @@
 /* ============================================================
-   style.css — ПОЛНЫЙ СТИЛЬ СИМУЛЯТОРА lfs-gentoo-tui
-   Проект: lfs-gentoo-tui
-   Строк: ~800
-   Описание: Глобальные переменные, сброс стилей, кастомные
-   скроллбары, стили терминала, оконного менеджера, 
-   приложений (Files, Settings, SysMonitor) и разных DE.
-   Терминал полностью монохромный (черно-белый).
+   lfs-gentoo-tui — visual style
+   Goal: realistic livecd / TTY installer feel + clean desktop.
    ============================================================ */
 
-/* ============================================================
-   1. ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ И ТЕМЫ
-   ============================================================ */
 :root {
-    /* Основная палитра (Темная тема по умолчанию) */
-    --bg-main: #0a0a0a;
-    --bg-panel: #121212;
-    --bg-surface: #1e1e1e;
-    --bg-hover: #2a2a2a;
-    
-    /* Текст */
-    --text-main: #ffffff;
-    --text-muted: #888888;
-    --text-dark: #444444;
-    
-    /* Границы и разделители */
-    --border-light: #333333;
-    --border-dark: #111111;
-    --border-accent: #555555;
-    
-    /* Акценты (по умолчанию белый для терминала) */
-    --accent: #ffffff;
-    --accent-hover: #cccccc;
-    --accent-dim: rgba(255, 255, 255, 0.2);
-    
-    /* Статусы */
-    --color-error: #ff5f56;
-    --color-warn: #ffbd2e;
-    --color-ok: #27c93f;
-    --color-info: #58a6ff;
-    
-    /* Шрифты */
-    --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    --font-mono: "Consolas", "Courier New", monospace;
-    
-    /* Тени */
-    --shadow-window: 0 10px 30px rgba(0, 0, 0, 0.7);
-    --shadow-focus: 0 15px 40px rgba(0, 0, 0, 0.9);
-    --shadow-panel: 0 -5px 20px rgba(0, 0, 0, 0.5);
-    
-    /* Анимации */
-    --transition-fast: 0.15s ease;
-    --transition-normal: 0.3s ease;
-    --transition-slow: 0.5s ease;
+  --bg: #0b0e0c;
+  --bg-2: #101412;
+  --bg-3: #151a17;
+  --panel: #121614;
+  --panel-2: #191e1b;
+  --text: #d6ddd7;
+  --muted: #8a948d;
+  --dim: #66706a;
+  --line: #27302b;
+  --line-2: #36403a;
+  --accent: #9bc27a;      /* muted green, terminal-like */
+  --accent-2: #7fb06a;
+  --warn: #d7c47a;
+  --err: #d77a7a;
+  --ok: #9bc27a;
+  --shadow: 0 16px 40px rgba(0,0,0,.45);
+  --font-mono: "IBM Plex Mono", "DejaVu Sans Mono", "Liberation Mono", "Cascadia Mono", Consolas, monospace;
+  --font-ui: "IBM Plex Sans", "Noto Sans", "Segoe UI", Roboto, Ubuntu, sans-serif;
 }
 
-/* ============================================================
-   2. СБРОС СТИЛЕЙ (RESET)
-   ============================================================ */
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; width: 100%; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-mono);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
 }
 
-html, body {
-    height: 100%;
-    width: 100%;
-    background-color: var(--bg-main);
-    color: var(--text-main);
-    font-family: var(--font-ui);
-    overflow: hidden;
-    user-select: none;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-}
+button { font: inherit; color: inherit; background: none; border: none; }
+input, textarea, select { font: inherit; color: inherit; }
 
-/* Кастомные скроллбары для Webkit (Chrome, Edge, Safari) */
-::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-}
-::-webkit-scrollbar-track {
-    background: var(--bg-main);
-}
-::-webkit-scrollbar-thumb {
-    background: var(--border-light);
-    border-radius: 4px;
-}
-::-webkit-scrollbar-thumb:hover {
-    background: var(--border-accent);
-}
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: #0a0d0b; }
+::-webkit-scrollbar-thumb { background: #2a332e; border: 2px solid #0a0d0b; }
+::-webkit-scrollbar-thumb:hover { background: #3a4540; }
 
-/* ============================================================
-   3. УТИЛИТЫ И АНИМАЦИИ
-   ============================================================ */
-.hidden {
-    display: none !important;
-}
+.hidden { display: none !important; }
+.dim { color: var(--muted); }
 
-.blink {
-    animation: blink-anim 1s step-end infinite;
-}
-
-@keyframes blink-anim {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0; }
-}
-
-@keyframes fade-in {
-    from { opacity: 0; }
-    to { opacity: 1; }
-}
-
-@keyframes pop-in {
-    0% { transform: scale(0.9); opacity: 0; }
-    100% { transform: scale(1); opacity: 1; }
-}
-
-/* Управление экранами */
+/* Screens */
 .screen {
-    display: none;
-    height: 100vh;
-    width: 100vw;
-    position: absolute;
-    top: 0;
-    left: 0;
+  display: none;
+  position: absolute;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
 }
-.screen.active {
-    display: flex;
-    animation: fade-in var(--transition-normal);
-}
+.screen.active { display: flex; }
 
 /* ============================================================
-   4. ЭКРАН ВЫБОРА ДИСТРИБУТИВА
+   BOOT
+   ============================================================ */
+#screen-boot {
+  background: #050706;
+  color: #cfd8d1;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 28px 28px 40px;
+  font-family: var(--font-mono);
+}
+.boot-container {
+  width: min(1100px, 100%);
+}
+.boot-log { font-size: 15px; line-height: 1.7; }
+.boot-line { white-space: pre-wrap; word-break: break-word; }
+.boot-line.dim { color: #7f8a84; }
+.boot-line.ok { color: #b7d89b; }
+.blink-text { color: #d9e2da; margin-top: 8px; animation: blink 1.1s step-end infinite; }
+.boot-cursor { color: #d9e2da; }
+@keyframes blink { 50% { opacity: 0; } }
+
+/* ============================================================
+   CHOICE / LIVECD MENU
    ============================================================ */
 #screen-choice {
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    background: radial-gradient(circle at center, #111 0%, #050505 100%);
+  background: #0b0e0c;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.choice-tty {
+  width: min(1100px, 100%);
+  min-height: min(760px, calc(100vh - 48px));
+  border: 1px solid #2a332e;
+  background: linear-gradient(180deg, #0d110f 0%, #0a0d0b 100%);
+  box-shadow: var(--shadow);
+  padding: 28px 28px 22px;
+}
+.choice-tty-inner { max-width: 980px; }
+.choice-ascii {
+  color: #b7d89b;
+  font-size: 14px;
+  line-height: 1.2;
+  margin-bottom: 22px;
+  overflow-x: auto;
+}
+.choice-meta { margin-bottom: 26px; font-size: 14px; line-height: 1.8; }
+.choice-meta .dim { color: #8a948d; }
+.choice-prompt-block { margin-bottom: 18px; }
+.choice-heading {
+  color: #e4ece5;
+  font-size: 18px;
+  margin-bottom: 6px;
+}
+.choice-prompt-block .dim { font-size: 13px; }
+kbd {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 1px 6px;
+  border: 1px solid #44504a;
+  border-bottom-color: #2f3833;
+  background: #141917;
+  color: #dce5dd;
+  border-radius: 3px;
 }
 
-.choice-box {
-    max-width: 900px;
-    width: 100%;
-    padding: 40px;
-    text-align: left;
+.choice-list { display: flex; flex-direction: column; gap: 10px; margin: 20px 0 28px; }
+.choice-item {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  width: 100%;
+  text-align: left;
+  padding: 16px 18px;
+  border: 1px solid #2a332e;
+  background: #0f1311;
+  cursor: pointer;
+  transition: background .12s ease, border-color .12s ease, transform .12s ease;
 }
-
-.ascii-banner {
-    font-family: var(--font-mono);
-    color: #ffffff; /* Белый вместо зеленого */
-    font-size: 12px;
-    line-height: 1.2;
-    margin-bottom: 20px;
-    white-space: pre;
+.choice-item:hover,
+.choice-item:focus,
+.choice-item.selected {
+  background: #151b18;
+  border-color: #6f8f63;
+  outline: none;
 }
-
-.main-title {
-    font-size: 72px;
-    font-weight: 900;
-    letter-spacing: -2px;
-    line-height: 1;
-    text-transform: uppercase;
-    margin-bottom: 20px;
-    color: #fff;
+.choice-item.selected .choice-num,
+.choice-item:hover .choice-num,
+.choice-item:focus .choice-num { color: #bfe09f; }
+.choice-num {
+  color: #8fa883;
+  min-width: 34px;
+  font-size: 15px;
+  padding-top: 2px;
 }
-
-.subtitle {
-    font-size: 18px;
-    color: var(--text-muted);
-    margin-bottom: 30px;
-    font-family: var(--font-mono);
+.choice-body { display: flex; flex-direction: column; gap: 6px; }
+.choice-name {
+  color: #edf3ee;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
 }
-
-.hint {
-    display: inline-block;
-    border: 1px solid var(--border-light);
-    padding: 12px 20px;
-    border-radius: 4px;
-    font-size: 14px;
-    margin-bottom: 40px;
-    background: var(--bg-surface);
+.choice-desc { color: #aab5ad; font-size: 13px; line-height: 1.7; max-width: 820px; }
+.choice-tags { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.tag {
+  font-size: 11px;
+  padding: 2px 8px;
+  border: 1px solid #34403a;
+  color: #9aa59d;
+  background: #111614;
 }
-.hint b { color: #fff; }
+.tag-hard { color: #d9c7a0; border-color: #5a4f3a; }
+.tag-mid { color: #c8d8b8; border-color: #465340; }
 
-.tip {
-    margin-top: 40px;
-    padding-top: 20px;
-    border-top: 1px solid var(--border-light);
-    color: var(--text-muted);
-    font-size: 13px;
-}
-
-.choice-cards {
-    display: flex;
-    gap: 20px;
-    flex-wrap: wrap;
-}
-
-.card {
-    flex: 1;
-    min-width: 280px;
-    background: var(--bg-surface);
-    border: 1px solid var(--border-light);
-    border-radius: 8px;
-    padding: 30px;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    cursor: pointer;
-    transition: all var(--transition-fast);
-    text-align: left;
-    color: var(--text-main);
-}
-
-.card:hover {
-    background: var(--bg-hover);
-    border-color: #fff;
-    transform: translateY(-5px);
-    box-shadow: 0 10px 20px rgba(0,0,0,0.5);
-}
-
-.card-logo {
-    width: 48px;
-    height: 48px;
-    margin-bottom: 20px;
-    stroke: currentColor;
-    fill: none;
-}
-
-.card-lfs .card-logo { color: #ffffff; }
-.card-gentoo .card-logo { color: #ffffff; }
-
-.card-name {
-    font-size: 24px;
-    font-weight: 800;
-    margin-bottom: 10px;
-    letter-spacing: 1px;
-}
-.card-lfs .card-name { color: #ffffff; }
-.card-gentoo .card-name { color: #ffffff; }
-
-.card-desc {
-    font-size: 14px;
-    color: var(--text-muted);
-    line-height: 1.6;
-    margin-bottom: 25px;
-    flex-grow: 1;
-}
-
-.card-diff {
-    font-size: 12px;
-    font-family: var(--font-mono);
-    font-weight: bold;
-    color: var(--text-muted);
-}
+.choice-footer { margin-top: 26px; font-size: 14px; line-height: 1.9; }
+.prompt-sign { color: #b7d89b; }
+.choice-hint { color: #d5ddd6; }
+.cursor-block { color: #b7d89b; animation: blink 1s step-end infinite; margin-left: 2px; }
+.choice-note { margin-top: 10px; font-size: 12px; }
 
 /* ============================================================
-   5. ЭКРАН НАСТРОЙКИ (SETUP WIZARD)
-   ============================================================ */
-.setup-overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(5, 5, 5, 0.95);
-    z-index: 9999;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    backdrop-filter: blur(10px);
-    animation: fade-in var(--transition-normal);
-}
-
-.setup-title {
-    font-size: 32px;
-    color: #ffffff;
-    margin-bottom: 10px;
-    font-family: var(--font-mono);
-}
-
-.setup-subtitle {
-    color: var(--text-muted);
-    margin-bottom: 40px;
-    font-size: 16px;
-}
-
-.de-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 20px;
-    max-width: 900px;
-    width: 100%;
-    padding: 20px;
-}
-
-.de-card-btn {
-    background: var(--bg-surface);
-    border: 2px solid var(--border-light);
-    border-radius: 8px;
-    padding: 25px;
-    text-align: left;
-    cursor: pointer;
-    transition: all var(--transition-fast);
-    color: #fff;
-}
-
-.de-card-btn:hover {
-    border-color: #fff;
-    background: var(--bg-hover);
-    transform: scale(1.02);
-}
-
-.de-card-btn h3 {
-    font-size: 20px;
-    margin-bottom: 10px;
-}
-
-.de-card-btn p {
-    font-size: 13px;
-    color: var(--text-muted);
-    line-height: 1.5;
-}
-
-/* ============================================================
-   6. ЭКРАН УСТАНОВКИ (ТЕРМИНАЛ - СТРОГО БЕЛЫЙ)
+   INSTALLER TTY
    ============================================================ */
 #screen-install {
-    background: #000;
-    flex-direction: column;
+  background: #090b0a;
+  padding: 0;
 }
-
-.terminal-window {
-    display: flex;
-    flex-direction: column;
-    width: 100%;
-    height: 100%;
-    background: #000;
+.install-shell {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  background: #0a0d0b;
 }
-
-/* Верхняя панель терминала */
-.term-titlebar {
-    display: flex;
-    align-items: center;
-    background: var(--bg-surface);
-    height: 36px;
-    padding: 0 15px;
-    border-bottom: 1px solid var(--border-dark);
-    font-size: 13px;
+.install-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 16px;
+  background: #111613;
+  border-bottom: 1px solid #28312c;
+  color: #aeb9b1;
+  font-size: 13px;
+  min-height: 42px;
 }
-
-.term-menu {
-    display: flex;
-    gap: 15px;
-    color: var(--text-muted);
+.install-topbar-left { display: flex; align-items: center; gap: 10px; }
+.tty-dot {
+  width: 9px; height: 9px; border-radius: 50%;
+  background: #8fb07d;
+  box-shadow: 0 0 0 3px rgba(143,176,125,.12);
 }
-.term-menu span:hover { color: #fff; cursor: pointer; }
+.tty-name { color: #dbe4dc; font-weight: 600; }
+.tty-sep { color: #55615a; }
+.tty-title { color: #cfd8d1; }
+.install-topbar-right { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+#status-phase { color: #dce7d7; }
+#status-percent { color: #b7d89b; min-width: 52px; text-align: right; }
 
-.term-title {
-    flex: 1;
-    text-align: center;
-    color: var(--text-muted);
-    font-weight: bold;
-    font-family: var(--font-mono);
-}
-
-.term-controls {
-    display: flex;
-    gap: 8px;
-}
-
-.ctrl {
-    background: transparent;
-    border: none;
-    color: var(--text-muted);
-    font-size: 14px;
-    width: 24px;
-    height: 24px;
-    border-radius: 4px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: background var(--transition-fast);
-}
-.ctrl:hover { background: var(--border-light); color: #fff; }
-.ctrl.close:hover { background: var(--color-error); color: #fff; }
-
-/* Вкладки терминала */
-.term-tabs {
-    display: flex;
-    background: var(--bg-main);
-    padding: 5px 10px 0;
-    gap: 5px;
-    border-bottom: 1px solid var(--border-dark);
-}
-
-.term-tab {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    background: var(--bg-surface);
-    padding: 8px 15px;
-    border-radius: 6px 6px 0 0;
-    font-size: 12px;
-    color: var(--text-muted);
-    border: 1px solid var(--border-dark);
-    border-bottom: none;
-    font-family: var(--font-mono);
-}
-.term-tab.active { background: #000; color: #fff; }
-
-.tab-icon { width: 14px; height: 14px; }
-.tab-close { font-size: 10px; opacity: 0.5; cursor: pointer; }
-.tab-close:hover { opacity: 1; color: var(--color-error); }
-
-.term-tab-new {
-    background: transparent;
-    border: none;
-    color: var(--text-muted);
-    font-size: 18px;
-    cursor: pointer;
-    padding: 0 10px;
-}
-
-/* Основное тело терминала */
 .term-body {
-    flex: 1;
-    overflow-y: auto;
-    padding: 15px;
-    font-family: var(--font-mono);
-    font-size: 14px;
-    line-height: 1.5;
-    color: #ffffff; /* ЧИСТО БЕЛЫЙ ТЕКСТ */
-    user-select: text;
-    background: #000;
+  flex: 1;
+  overflow-y: auto;
+  padding: 18px 18px 10px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1.65;
+  color: #d3dbd4;
+  background: #0a0d0b;
 }
+.log-line { white-space: pre-wrap; word-break: break-word; min-height: 1.65em; }
+.log-cmd { color: #eef4ee; }
+.log-out { color: #c7d0c9; }
+.log-ok { color: #b8d89e; }
+.log-err { color: #e3a3a3; }
+.log-info { color: #d7d29a; }
+.log-dim { color: #7f8a84; }
 
-/* Строка ввода */
 .term-inputline {
-    display: flex;
-    gap: 8px;
-    padding: 10px 15px;
-    background: #000;
-    font-family: var(--font-mono);
-    font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 18px 14px;
+  background: #0a0d0b;
+  border-top: 1px solid #1a211e;
+  font-family: var(--font-mono);
+  font-size: 14px;
 }
-
-.prompt {
-    color: #ffffff; /* БЕЛЫЙ ПРОМПТ */
-    font-weight: bold;
-    white-space: nowrap;
-}
-
+.prompt { color: #b7d89b; white-space: nowrap; flex-shrink: 0; }
 .term-in {
-    flex: 1;
-    background: transparent;
-    border: none;
-    outline: none;
-    color: #ffffff; /* БЕЛЫЙ ВВОД */
-    font-family: var(--font-mono);
-    font-size: 14px;
-    caret-color: #ffffff; /* БЕЛЫЙ КУРСОР */
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #eef4ee;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1.4;
+  caret-color: #cfe3bf;
+  padding: 0;
 }
+.term-in::selection { background: #3a4a3a; color: #fff; }
 
-/* Статусбар */
-.term-statusbar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 5px 15px;
-    background: var(--bg-surface);
-    border-top: 1px solid var(--border-dark);
-    font-size: 12px;
-    color: var(--text-muted);
-    font-family: var(--font-mono);
+.install-bottombar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 16px;
+  background: #111613;
+  border-top: 1px solid #28312c;
+  min-height: 40px;
 }
-
-.status-left { display: flex; align-items: center; gap: 8px; }
-.status-dot { width: 8px; height: 8px; border-radius: 50%; background: #ffffff; }
-#status-phase { color: #ffffff; font-weight: bold; }
-
-.status-center { flex: 1; text-align: center; }
-
-.status-right { display: flex; align-items: center; gap: 15px; }
-#status-percent { color: #ffffff; font-weight: bold; }
-
 .status-progress {
-    width: 150px;
-    height: 4px;
-    background: var(--border-light);
-    border-radius: 2px;
-    overflow: hidden;
+  width: min(320px, 35vw);
+  height: 6px;
+  background: #1a211d;
+  border: 1px solid #2a342f;
+  overflow: hidden;
+  flex-shrink: 0;
 }
 .progress-fill {
-    height: 100%;
-    background: #ffffff; /* БЕЛЫЙ ПРОГРЕСС-БАР */
-    width: 0%;
-    transition: width 0.3s ease;
+  height: 100%;
+  width: 0%;
+  background: #8fb07d;
+  transition: width .25s ease;
 }
-
-/* Цвета логов (все белые) */
-.log-cmd { color: #ffffff; font-weight: bold; }
-.log-out { color: #ffffff; }
-.log-ok { color: #ffffff; }
-.log-err { color: #ff5f56; } /* Ошибки оставил красными */
-.log-info { color: #ffffff; }
-.log-dim { color: #888888; } /* Тусклый серый для подсказок */
+.install-helpkeys {
+  display: flex;
+  gap: 16px;
+  font-size: 12px;
+  color: #93a096;
+  flex-wrap: wrap;
+}
+.install-helpkeys kbd { font-size: 11px; padding: 0 5px; }
 
 /* ============================================================
-   7. РАБОЧИЙ СТОЛ (DESKTOP)
+   DESKTOP (post-install)
    ============================================================ */
 #screen-desktop {
-    background: #1a1a1a;
-    position: relative;
-    overflow: hidden;
+  background: #1a1f1c;
+  font-family: var(--font-ui);
+  color: #e7ece8;
 }
-
 .desktop-bg {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    background-size: cover;
-    background-position: center;
-    transition: background var(--transition-slow);
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: radial-gradient(ellipse at top left, #2a3a30 0%, #161b18 45%, #0f1311 100%);
+  background-size: cover;
+  background-position: center;
+}
+.desktop-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0,0,0,.05), rgba(0,0,0,.25));
 }
 
-/* Иконки на столе */
 .desktop-icons {
-    position: absolute;
-    top: 20px;
-    left: 20px;
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 15px;
+  position: absolute;
+  top: 18px;
+  left: 18px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
-
 .desk-icon {
-    width: 90px;
-    padding: 10px;
-    background: transparent;
-    border: 1px solid transparent;
-    border-radius: 6px;
-    color: #fff;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    cursor: pointer;
-    transition: background var(--transition-fast);
+  width: 86px;
+  padding: 10px 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  color: #edf2ee;
+  text-shadow: 0 1px 2px rgba(0,0,0,.7);
 }
 .desk-icon:hover {
-    background: rgba(255, 255, 255, 0.1);
-    border-color: rgba(255, 255, 255, 0.2);
+  background: rgba(255,255,255,.08);
+  border-color: rgba(255,255,255,.12);
 }
+.di-img { width: 34px; height: 34px; color: #e7efe7; }
+.di-img svg { width: 34px; height: 34px; stroke: currentColor; fill: none; }
+.di-label { font-size: 12px; line-height: 1.2; text-align: center; font-family: var(--font-ui); }
 
-.di-img {
-    width: 32px;
-    height: 32px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-.di-img svg { width: 100%; height: 100%; stroke: #fff; }
-.di-label { font-size: 12px; text-shadow: 1px 1px 2px #000; }
+#windows-container { position: absolute; inset: 0 0 44px 0; z-index: 10; pointer-events: none; }
+#windows-container > * { pointer-events: auto; }
 
-/* Панель задач (Taskbar) */
+/* Taskbar */
 .taskbar {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    height: 44px;
-    background: var(--bg-surface);
-    border-top: 1px solid var(--border-light);
-    display: flex;
-    align-items: center;
-    padding: 0 10px;
-    z-index: 1000;
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 44px;
+  background: rgba(20, 24, 22, 0.96);
+  border-top: 1px solid #313a35;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px;
+  z-index: 1000;
+  backdrop-filter: blur(6px);
 }
-
 .start-btn {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    background: transparent;
-    border: 1px solid transparent;
-    color: #fff;
-    padding: 6px 12px;
-    border-radius: 4px;
-    cursor: pointer;
-    font-weight: bold;
-    font-size: 13px;
-    transition: background var(--transition-fast);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid #3a4440;
+  background: #1b211e;
+  color: #e6ece7;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+  font-family: var(--font-ui);
 }
-.start-btn:hover { background: var(--bg-hover); }
-.start-btn svg { width: 16px; height: 16px; }
+.start-btn:hover { background: #242c28; border-color: #56625c; }
+.start-btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; }
 
 .taskbar-windows {
-    display: flex;
-    gap: 5px;
-    flex: 1;
-    margin-left: 10px;
-    overflow-x: auto;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow-x: auto;
 }
 .taskbar-windows::-webkit-scrollbar { display: none; }
-
 .tb-win {
-    background: var(--bg-main);
-    border: 1px solid var(--border-light);
-    color: var(--text-muted);
-    padding: 6px 12px;
-    border-radius: 4px;
-    font-size: 12px;
-    cursor: pointer;
-    max-width: 150px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    transition: all var(--transition-fast);
+  height: 30px;
+  padding: 0 12px;
+  max-width: 220px;
+  border: 1px solid #343d38;
+  background: #181d1a;
+  color: #c9d3cb;
+  border-radius: 4px;
+  font-size: 12px;
+  font-family: var(--font-ui);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
 }
-.tb-win:hover { background: var(--bg-hover); color: #fff; }
-.tb-win.active {
-    border-color: #fff;
-    color: #fff;
-    background: var(--bg-hover);
-}
+.tb-win:hover { background: #232a26; color: #f0f4f1; }
+.tb-win.active { background: #27312c; border-color: #7f9a74; color: #f3f7f3; }
 
 .taskbar-right {
-    display: flex;
-    align-items: center;
-    gap: 15px;
-    color: var(--text-muted);
-    font-size: 12px;
-    font-family: var(--font-mono);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-left: auto;
+  color: #c2ccc5;
+  font-size: 12px;
+  font-family: var(--font-mono);
 }
+.sys-tray { display: flex; align-items: center; gap: 10px; color: #b7c2ba; }
+.sys-tray svg { width: 15px; height: 15px; stroke: currentColor; fill: none; }
+.tb-info { color: #96a29a; }
+.tb-clock { color: #eef3ef; min-width: 44px; text-align: right; }
 
-.sys-tray { display: flex; gap: 8px; }
-.sys-tray svg { width: 14px; height: 14px; stroke: currentColor; }
-
-.tb-clock { color: #fff; font-weight: bold; }
-
-/* Меню Пуск */
+/* Start menu */
 .start-menu {
-    position: absolute;
-    bottom: 44px;
-    left: 0;
-    width: 260px;
-    background: var(--bg-surface);
-    border: 1px solid var(--border-light);
-    border-bottom: none;
-    border-radius: 0 8px 0 0;
-    box-shadow: var(--shadow-panel);
-    z-index: 1001;
-    display: flex;
-    flex-direction: column;
-    animation: pop-in var(--transition-fast);
+  position: absolute;
+  left: 10px;
+  bottom: 52px;
+  width: 280px;
+  background: #171c19;
+  border: 1px solid #3a4440;
+  border-radius: 8px;
+  box-shadow: 0 14px 30px rgba(0,0,0,.45);
+  padding: 8px;
+  z-index: 1100;
+  font-family: var(--font-ui);
 }
-
 .start-menu-header {
-    padding: 12px 20px;
-    font-size: 11px;
-    text-transform: uppercase;
-    font-weight: bold;
-    color: var(--text-muted);
-    letter-spacing: 1px;
+  padding: 10px 10px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #90a096;
+  letter-spacing: .08em;
 }
-
+.sm-apps { display: flex; flex-direction: column; gap: 2px; }
 .sm-item {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 10px 20px;
-    background: transparent;
-    border: none;
-    color: #ddd;
-    font-size: 13px;
-    cursor: pointer;
-    text-align: left;
-    transition: background var(--transition-fast);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 10px;
+  border-radius: 6px;
+  color: #e2e8e3;
+  font-size: 13px;
+  cursor: pointer;
+  text-align: left;
 }
-.sm-item:hover { background: var(--bg-hover); color: #fff; }
-.sm-item svg { width: 16px; height: 16px; stroke: currentColor; }
+.sm-item:hover { background: #242c28; }
+.sm-item svg { width: 16px; height: 16px; stroke: currentColor; fill: none; color: #b9c8b8; }
+.start-menu-separator { height: 1px; background: #303935; margin: 8px 4px; }
+.sm-item.power { color: #e8caca; }
+.sm-item.power svg { color: #e0a8a8; }
 
-.start-menu-separator {
-    height: 1px;
-    background: var(--border-light);
-    margin: 5px 0;
-}
-
-.sm-item.power { color: var(--color-error); }
-.sm-item.power svg { stroke: var(--color-error); }
-.sm-item.power:hover { background: rgba(255, 95, 86, 0.1); }
-
-/* ============================================================
-   8. ОКОННЫЙ МЕНЕДЖЕР (WINDOWS)
-   ============================================================ */
+/* Windows */
 .app-window {
-    position: absolute;
-    background: var(--bg-surface);
-    border: 1px solid var(--border-light);
-    border-radius: 6px;
-    box-shadow: var(--shadow-window);
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    min-width: 300px;
-    min-height: 200px;
-    transition: opacity 0.2s, transform 0.2s;
-    opacity: 0.95;
+  position: absolute;
+  min-width: 320px;
+  min-height: 220px;
+  background: #1a1f1c;
+  border: 1px solid #46524c;
+  border-radius: 8px;
+  box-shadow: 0 18px 40px rgba(0,0,0,.45);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
-
 .app-window.focused {
-    box-shadow: var(--shadow-focus);
-    border-color: var(--border-accent);
-    opacity: 1;
+  border-color: #7f9a74;
+  box-shadow: 0 22px 50px rgba(0,0,0,.55);
 }
-
 .win-titlebar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    background: var(--bg-panel);
-    padding: 8px 12px;
-    border-bottom: 1px solid var(--border-dark);
-    cursor: grab;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 10px 0 12px;
+  background: #202724;
+  border-bottom: 1px solid #343d38;
+  cursor: default;
+  user-select: none;
 }
-.win-titlebar:active { cursor: grabbing; }
-
-.win-title-left {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 13px;
-    font-weight: bold;
-    color: #ddd;
-    pointer-events: none;
-}
-
+.win-title-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .win-icon {
-    font-family: var(--font-mono);
-    color: #fff;
-    font-size: 12px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #9bb091;
+  min-width: 28px;
 }
-
-.win-controls { display: flex; gap: 5px; }
-
+.win-title {
+  font-size: 13px;
+  color: #e8eeea;
+  font-family: var(--font-ui);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.win-controls { display: flex; gap: 6px; }
 .win-btn {
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    border: none;
-    background: var(--border-light);
-    color: transparent;
-    font-size: 10px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: background var(--transition-fast);
+  width: 28px;
+  height: 24px;
+  border: 1px solid #3e4843;
+  background: #181d1a;
+  color: #c8d2cb;
+  border-radius: 4px;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  font-family: var(--font-mono);
 }
-.win-btn:hover { color: #fff; }
-.win-min:hover { background: var(--color-warn); }
-.win-max:hover { background: var(--color-ok); }
-.win-close:hover { background: var(--color-error); }
+.win-btn:hover { background: #2a3330; color: #fff; }
+.win-close:hover { background: #6a3a3a; border-color: #8a4a4a; color: #fff; }
+.win-body { flex: 1; min-height: 0; overflow: auto; background: #151a17; }
 
-.win-body {
-    flex: 1;
-    overflow: auto;
-    display: flex;
-    flex-direction: column;
-    background: var(--bg-surface);
-}
-
-/* ============================================================
-   9. ПРИЛОЖЕНИЯ (APPS)
-   ============================================================ */
-
-/* --- 9.1 ТЕРМИНАЛ ВНУТРИ ОКНА --- */
-.term-app {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    background: #000;
-    font-family: var(--font-mono);
-    font-size: 14px;
-}
-
+/* Terminal app inside desktop */
+.term-app { display: flex; flex-direction: column; height: 100%; background: #0d100f; }
 .term-out {
-    flex: 1;
-    padding: 15px;
-    overflow-y: auto;
-    line-height: 1.5;
-    color: #ffffff;
-    user-select: text;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 14px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.6;
+  color: #d5ddd6;
 }
-
+.t-line { white-space: pre-wrap; word-break: break-word; }
 .term-app .term-inputline {
-    border-top: 1px solid var(--border-light);
-    padding: 10px 15px;
+  border-top: 1px solid #242c28;
+  padding: 10px 14px;
+  background: #0d100f;
 }
+.term-app .prompt { color: #b7d89b; }
 
-.t-line { white-space: pre-wrap; word-break: break-all; }
-
-/* --- 9.2 ФАЙЛОВЫЙ МЕНЕДЖЕР --- */
-.files-app {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    background: var(--bg-surface);
-}
-
+/* Files */
+.files-app { display: flex; flex-direction: column; height: 100%; background: #151a17; color: #dde5de; }
 .files-toolbar {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px;
-    background: var(--bg-panel);
-    border-bottom: 1px solid var(--border-dark);
+  display: flex;
+  gap: 8px;
+  padding: 10px;
+  border-bottom: 1px solid #2d3632;
+  background: #1a201d;
 }
-
 .toolbar-btn {
-    background: transparent;
-    border: none;
-    color: var(--text-muted);
-    cursor: pointer;
-    font-size: 16px;
-    padding: 4px 8px;
-    border-radius: 4px;
+  width: 30px; height: 30px;
+  border: 1px solid #3a4440; background: #141917; color: #d2dad4;
+  border-radius: 4px; cursor: pointer;
 }
-.toolbar-btn:hover { background: var(--bg-hover); color: #fff; }
-
+.toolbar-btn:hover { background: #232b27; }
 .files-path {
-    flex: 1;
-    background: var(--bg-main);
-    border: 1px solid var(--border-light);
-    color: #ddd;
-    padding: 6px 10px;
-    border-radius: 4px;
-    font-family: var(--font-mono);
-    font-size: 12px;
-    outline: none;
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid #3a4440;
+  background: #101412;
+  color: #dce4dd;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 12px;
 }
-
 .files-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
-    gap: 15px;
-    padding: 20px;
-    overflow-y: auto;
-    flex: 1;
+  flex: 1;
+  overflow: auto;
+  padding: 16px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 12px;
+  align-content: start;
 }
-
 .file-item {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 10px;
-    padding: 15px;
-    border-radius: 6px;
-    cursor: pointer;
-    transition: background var(--transition-fast);
+  padding: 12px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  text-align: center;
+  cursor: pointer;
 }
-.file-item:hover { background: var(--bg-hover); }
+.file-item:hover { background: #202824; border-color: #36413c; }
+.file-icon { font-family: var(--font-mono); font-size: 13px; margin-bottom: 8px; }
+.file-name { font-size: 12px; color: #dce4dd; word-break: break-word; font-family: var(--font-ui); }
 
-.file-icon {
-    font-family: var(--font-mono);
-    font-size: 24px;
-    color: #fff;
-}
-
-.file-name {
-    font-size: 12px;
-    text-align: center;
-    word-break: break-all;
-    color: #ddd;
-}
-
-/* --- 9.3 ТЕКСТОВЫЙ РЕДАКТОР --- */
-.editor-app {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-}
-
+/* Settings / about / misc */
+.settings-app { height: 100%; }
+.editor-app { display: flex; flex-direction: column; height: 100%; }
 .editor-toolbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 8px 15px;
-    background: var(--bg-panel);
-    border-bottom: 1px solid var(--border-dark);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 12px; background: #1a201d; border-bottom: 1px solid #2d3632;
 }
-
 .btn-save {
-    background: #ffffff;
-    color: #000;
-    border: none;
-    padding: 5px 12px;
-    border-radius: 4px;
-    font-weight: bold;
-    cursor: pointer;
-    font-size: 12px;
+  padding: 7px 12px; background: #7f9a74; color: #101410; border: none; border-radius: 4px;
+  font-weight: 600; cursor: pointer; font-family: var(--font-ui);
 }
-.btn-save:hover { background: #cccccc; }
-
-.editor-status {
-    font-size: 12px;
-    color: var(--text-muted);
-}
-
+.btn-save:hover { background: #95b089; }
+.editor-status { font-size: 12px; color: #97a39b; font-family: var(--font-ui); }
 .editor-area {
-    flex: 1;
-    background: #000;
-    color: #ddd;
-    border: none;
-    padding: 15px;
-    font-family: var(--font-mono);
-    font-size: 14px;
-    resize: none;
-    outline: none;
-    line-height: 1.5;
+  flex: 1; width: 100%; resize: none; border: none; outline: none;
+  padding: 14px; background: #101412; color: #dbe3dc;
+  font-family: var(--font-mono); font-size: 13px; line-height: 1.6;
 }
 
-/* --- 9.4 СИСТЕМНЫЙ МОНИТОР (HTOP) --- */
-.sysmon-app {
-    display: flex;
-    flex-direction: column;
-    background: #000;
-    color: #ddd;
-    font-family: var(--font-mono);
-    height: 100%;
+.about-app {
+  padding: 28px; color: #dce4dd; font-family: var(--font-ui);
 }
+.about-app h2 { margin: 10px 0 6px; font-size: 24px; color: #f0f4f1; }
+.about-app p { margin: 6px 0; color: #b9c4bc; line-height: 1.6; }
 
-.sysmon-header {
-    display: flex;
-    justify-content: space-between;
-    padding: 10px 15px;
-    border-bottom: 1px solid var(--border-light);
-    background: var(--bg-surface);
-    font-weight: bold;
-}
-
-.sysmon-cpu {
-    padding: 15px;
-    border-bottom: 1px solid var(--border-light);
-    font-size: 14px;
-}
-
-.sysmon-procs {
-    flex: 1;
-    overflow-y: auto;
-    padding: 10px;
-}
-
-.sysmon-procs table {
-    width: 100%;
-    border-collapse: collapse;
-    text-align: left;
-    font-size: 13px;
-}
-
-.sysmon-procs th {
-    padding: 8px;
-    border-bottom: 1px solid var(--border-accent);
-    color: var(--text-muted);
-}
-
-.sysmon-procs td {
-    padding: 6px 8px;
-    border-bottom: 1px solid var(--border-dark);
-}
-
-.sysmon-procs tr:hover { background: var(--bg-hover); }
-
-/* --- 9.5 НАСТРОЙКИ СИСТЕМЫ (SETTINGS) --- */
-.settings-app {
-    display: flex;
-    height: 100%;
-    background: var(--bg-surface);
-}
-
-/* Стиль i3 (текстовый) */
-.settings-text {
-    font-family: var(--font-mono);
-    padding: 20px;
-    background: #000;
-    color: #fff;
-    flex-direction: column;
-}
-.settings-text input {
-    background: #111;
-    border: 1px solid var(--border-light);
-    color: #fff;
-    padding: 5px;
-    font-family: var(--font-mono);
-    outline: none;
-}
-.settings-text input:focus { border-color: #fff; }
-
-/* Стиль KDE (GUI с сайдбаром) */
-.settings-gui {
-    flex-direction: row;
-}
-.settings-sidebar {
-    width: 200px;
-    background: var(--bg-panel);
-    border-right: 1px solid var(--border-dark);
-    padding: 10px 0;
-}
-.set-tab {
-    padding: 12px 20px;
-    font-size: 13px;
-    color: var(--text-muted);
-    cursor: pointer;
-    border-left: 3px solid transparent;
-}
-.set-tab:hover { background: var(--bg-hover); color: #fff; }
-.set-tab.active {
-    background: var(--bg-hover);
-    color: #fff;
-    border-left-color: #fff;
-}
-
-.settings-content {
-    flex: 1;
-    padding: 30px;
-    overflow-y: auto;
-}
-
-.setting-group {
-    margin-bottom: 25px;
-}
-
-.setting-group label {
-    display: block;
-    font-size: 14px;
-    margin-bottom: 8px;
-    color: #ddd;
-}
-
-.setting-group input[type="range"] {
-    width: 100%;
-    accent-color: #fff;
-}
-
-.setting-group input[type="checkbox"] {
-    width: 20px;
-    height: 20px;
-    accent-color: #fff;
-    cursor: pointer;
-}
-
-/* Стиль GNOME (Мобильные карточки) */
-.settings-mobile {
-    flex-direction: column;
-    background: #f5f5f5;
-    color: #000;
-    padding: 20px;
-    overflow-y: auto;
-}
-.mobile-card {
-    background: #fff;
-    border-radius: 10px;
-    padding: 15px;
-    margin-bottom: 15px;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-
-/* ============================================================
-   10. УВЕДОМЛЕНИЯ И МОДАЛЬНЫЕ ОКНА
-   ============================================================ */
+/* Toast / modal */
 .welcome-toast {
-    position: absolute;
-    bottom: 60px;
-    right: 20px;
-    width: 350px;
-    background: var(--bg-surface);
-    border: 1px solid var(--border-light);
-    border-left: 4px solid #fff;
-    border-radius: 6px;
-    padding: 15px 20px;
-    box-shadow: var(--shadow-window);
-    z-index: 2000;
-    animation: pop-in 0.3s ease;
+  position: absolute;
+  right: 18px;
+  bottom: 60px;
+  width: min(360px, calc(100vw - 36px));
+  background: #18201c;
+  border: 1px solid #4a5a4e;
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  z-index: 1200;
+  padding: 14px 16px;
+  font-family: var(--font-ui);
 }
-
-.toast-header {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 8px;
-}
-.toast-header h2 {
-    font-size: 14px;
-    color: #fff;
-    text-transform: uppercase;
-}
-.toast-body p { font-size: 13px; color: #ccc; margin-bottom: 5px; }
+.toast-header { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; color: #dce8d8; }
+.toast-header svg { width: 18px; height: 18px; stroke: currentColor; fill: none; }
+.toast-header h2 { font-size: 13px; letter-spacing: .04em; }
+.toast-body p { font-size: 13px; color: #c5d0c8; margin: 6px 0; line-height: 1.55; }
+.toast-body code { font-family: var(--font-mono); color: #dcead5; background: #0f1412; padding: 1px 5px; border-radius: 3px; }
 .toast-close {
-    position: absolute;
-    top: 10px;
-    right: 10px;
-    background: transparent;
-    border: none;
-    color: var(--text-muted);
-    cursor: pointer;
+  position: absolute; top: 8px; right: 8px;
+  width: 28px; height: 28px; border-radius: 4px; border: 1px solid #3f4a45;
+  background: transparent; color: #b9c4bc; cursor: pointer;
 }
+.toast-close:hover { background: #26302b; color: #fff; }
 
-/* Модальное окно выключения */
 .overlay-modal {
-    position: absolute;
-    inset: 0;
-    background: rgba(0,0,0,0.7);
-    backdrop-filter: blur(3px);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 3000;
+  position: absolute; inset: 0; background: rgba(5,7,6,.55);
+  display: flex; align-items: center; justify-content: center; z-index: 1300;
+  padding: 20px;
 }
-
 .modal-box {
-    background: var(--bg-surface);
-    border: 1px solid var(--border-light);
-    border-radius: 8px;
-    padding: 30px;
-    width: 400px;
-    text-align: center;
-    box-shadow: var(--shadow-focus);
+  width: min(420px, 100%);
+  background: #171c19;
+  border: 1px solid #44504a;
+  border-radius: 10px;
+  padding: 24px;
+  box-shadow: var(--shadow);
+  font-family: var(--font-ui);
 }
-
-.modal-box h2 {
-    color: var(--color-warn);
-    font-size: 18px;
-    margin-bottom: 15px;
-}
-
-.modal-box p { color: #ccc; font-size: 14px; margin-bottom: 25px; }
-
-.modal-actions {
-    display: flex;
-    justify-content: center;
-    gap: 15px;
-}
-
+.modal-box h2 { font-size: 18px; margin-bottom: 10px; color: #f0f4f1; }
+.modal-box p { color: #b8c3bc; line-height: 1.6; margin-bottom: 18px; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
 .btn-cancel, .btn-confirm {
-    padding: 8px 20px;
-    border-radius: 4px;
-    cursor: pointer;
-    font-weight: bold;
-    border: none;
+  padding: 9px 14px; border-radius: 5px; border: 1px solid #44504a; cursor: pointer; font-size: 13px;
 }
-.btn-cancel { background: var(--bg-hover); color: #fff; }
-.btn-cancel:hover { background: var(--border-light); }
-.btn-confirm { background: var(--color-error); color: #fff; }
-.btn-confirm:hover { background: #e04a42; }
+.btn-cancel { background: #1e2522; color: #e4eae5; }
+.btn-confirm { background: #6a3a3a; border-color: #825050; color: #fff; }
+.btn-cancel:hover { background: #28302d; }
+.btn-confirm:hover { background: #7a4444; }
 
-/* ============================================================
-   11. АДАПТИВНОСТЬ (RESPONSIVE)
-   ============================================================ */
-@media (max-width: 768px) {
-    .main-title { font-size: 48px; }
-    .choice-cards { flex-direction: column; }
-    .de-grid { grid-template-columns: 1fr; }
-    
-    .app-window {
-        width: 95vw !important;
-        height: 80vh !important;
-        left: 2.5vw !important;
-        top: 10vh !important;
-    }
-    
-    .settings-app { flex-direction: column; }
-    .settings-sidebar { width: 100%; display: flex; overflow-x: auto; border-right: none; border-bottom: 1px solid var(--border-dark); }
-    .set-tab { white-space: nowrap; border-left: none; border-bottom: 3px solid transparent; }
-    .set-tab.active { border-left-color: transparent; border-bottom-color: #fff; }
+/* Setup wizard (from desktop.js) */
+.setup-overlay {
+  position: fixed; inset: 0; background: rgba(8,10,9,.94);
+  z-index: 2000; display: flex; align-items: center; justify-content: center;
+  padding: 24px;
 }
+.setup-overlay h1 { font-family: var(--font-mono); }
+.setup-overlay p { font-family: var(--font-ui); }
+.de-select-btn { font-family: var(--font-ui); }
+.de-select-btn:hover { transform: translateY(-2px); }
 
-/* ============================================================
-   КОНЕЦ ФАЙЛА STYLE.CSS
-   ============================================================ */
+/* Responsive */
+@media (max-width: 900px) {
+  .choice-ascii { font-size: 10px; }
+  .install-topbar { flex-wrap: wrap; }
+  .install-bottombar { flex-wrap: wrap; }
+  .status-progress { width: 100%; max-width: none; }
+}
+@media (max-width: 700px) {
+  #screen-boot { padding: 16px; }
+  .boot-log { font-size: 13px; }
+  .choice-tty { padding: 18px; min-height: auto; }
+  .choice-name { font-size: 15px; }
+  .term-body, .term-inputline, .term-in { font-size: 13px; }
+  .desktop-icons { gap: 4px; }
+  .desk-icon { width: 74px; }
+  .taskbar-right .tb-info { display: none; }
+  .app-window { border-radius: 0; }
+}

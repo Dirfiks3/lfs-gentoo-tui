@@ -273,23 +273,50 @@ const SystemBoot = {
     start: async function() {
         SystemLogger.kernel(`Initializing lfs-gentoo-tui OS v${DS_CONFIG.VERSION}`);
         SystemLogger.kernel(`Kernel: ${DS_CONFIG.KERNEL_INFO.name} ${DS_CONFIG.KERNEL_INFO.version}`);
-        
-        // Проверяем железо
+
         await Utils.checkHardware();
-        
-        // Запускаем обратный отсчет аптайма
+
         setInterval(() => {
             SystemState.incrementUptime();
         }, 1000);
 
         SystemState.set('isBooted', true);
         SystemLogger.success("BOOT", "System boot sequence finished.");
-        
-        // Перекидываем на экран выбора
-        Router.navigate(SCREEN_IDS.CHOICE);
-        
-        // Запускаем инициализацию интерфейса
+
+        // Показываем экран загрузки и ждём действия пользователя (как вход в livecd)
+        Router.navigate(SCREEN_IDS.BOOT);
         AppUI.init();
+        this.waitForLiveLogin();
+    },
+
+    waitForLiveLogin: function() {
+        let done = false;
+        const proceed = () => {
+            if (done) return;
+            done = true;
+            document.removeEventListener('keydown', onKey);
+            const boot = Utils.$('screen-boot');
+            if (boot) boot.removeEventListener('click', proceed);
+            Router.navigate(SCREEN_IDS.CHOICE);
+            // фокус на первый вариант
+            const first = document.querySelector('.choice-item[data-distro]');
+            if (first) first.focus({ preventScroll: true });
+        };
+        const onKey = (e) => {
+            // любое нажатие на экране загрузки
+            if (SystemState.get('currentScreen') === SCREEN_IDS.BOOT) {
+                e.preventDefault();
+                proceed();
+            }
+        };
+        document.addEventListener('keydown', onKey);
+        const boot = Utils.$('screen-boot');
+        if (boot) boot.addEventListener('click', proceed);
+
+        // Автопереход, если пользователь не нажал (как автологин livecd)
+        setTimeout(() => {
+            if (SystemState.get('currentScreen') === SCREEN_IDS.BOOT) proceed();
+        }, 3500);
     }
 };
 
@@ -308,30 +335,58 @@ const AppUI = {
     },
 
     bindDistroCards: function() {
-        const cards = Utils.$qa('.card');
-        SystemLogger.info("UI", `Found ${cards.length} distro cards.`);
+        const cards = Utils.$qa('[data-distro]');
+        SystemLogger.info("UI", `Found ${cards.length} distro options.`);
+
+        const startInstall = (distro) => {
+            if (!distro || SystemState.get('isInstalling')) return;
+            SystemLogger.info("UI", `User selected distro: ${distro}`);
+            SystemState.set('selectedDistro', distro);
+            SystemState.set('isInstalling', true);
+            Router.navigate(SCREEN_IDS.INSTALL);
+            if (window.DS_INSTALLER && window.DS_INSTALLER.start) {
+                SystemLogger.info("INSTALLER", "Starting installation process...");
+                window.DS_INSTALLER.start(distro);
+            } else {
+                SystemLogger.error("INSTALLER", "Installer module not found!");
+                alert("Критическая ошибка: Модуль установки не загружен.");
+            }
+        };
 
         cards.forEach(card => {
             card.addEventListener('click', (e) => {
                 e.preventDefault();
-                const distro = card.getAttribute('data-distro');
-                
-                SystemLogger.info("UI", `User selected distro: ${distro}`);
-                SystemState.set('selectedDistro', distro);
-                SystemState.set('isInstalling', true);
-                
-                // Переключаемся на терминал
-                Router.navigate(SCREEN_IDS.INSTALL);
-                
-                // Запускаем установку
-                if (window.DS_INSTALLER && window.DS_INSTALLER.start) {
-                    SystemLogger.info("INSTALLER", "Starting installation process...");
-                    window.DS_INSTALLER.start(distro);
-                } else {
-                    SystemLogger.error("INSTALLER", "Installer module not found!");
-                    alert("Критическая ошибка: Модуль установки не загружен.");
-                }
+                startInstall(card.getAttribute('data-distro'));
             });
+            card.addEventListener('mouseenter', () => {
+                cards.forEach(c => c.classList.remove('selected'));
+                card.classList.add('selected');
+                const hint = Utils.$('choice-hint');
+                if (hint) hint.textContent = card.getAttribute('data-distro') === 'gentoo'
+                    ? 'boot gentoo handbook workflow'
+                    : 'boot linux from scratch workflow';
+            });
+        });
+
+        // Клавиатурный выбор как в консольном меню
+        document.addEventListener('keydown', (e) => {
+            if (SystemState.get('currentScreen') !== SCREEN_IDS.CHOICE) return;
+            if (e.key === '1') { startInstall('lfs'); }
+            if (e.key === '2') { startInstall('gentoo'); }
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                const list = Array.from(cards);
+                let idx = list.findIndex(c => c.classList.contains('selected'));
+                if (idx === -1) idx = 0;
+                idx = e.key === 'ArrowDown' ? Math.min(list.length - 1, idx + 1) : Math.max(0, idx - 1);
+                list.forEach(c => c.classList.remove('selected'));
+                list[idx].classList.add('selected');
+                list[idx].focus({ preventScroll: true });
+            }
+            if (e.key === 'Enter') {
+                const sel = document.querySelector('.choice-item.selected[data-distro]');
+                if (sel) startInstall(sel.getAttribute('data-distro'));
+            }
         });
     },
 
@@ -512,6 +567,17 @@ document.addEventListener('DOMContentLoaded', () => {
     // Запускаем загрузку системы
     SystemBoot.start();
     
+    // Фокус на поле ввода установки при клике по терминалу
+    const installTerm = Utils.$('install-term');
+    const installInput = Utils.$('install-input');
+    if (installTerm && installInput) {
+        installTerm.addEventListener('click', () => {
+            if (SystemState.get('currentScreen') === SCREEN_IDS.INSTALL && !installInput.disabled) {
+                installInput.focus();
+            }
+        });
+    }
+
     // Запускаем фейковые фоновые процессы
     setInterval(() => {
         if (Math.random() > 0.8) {

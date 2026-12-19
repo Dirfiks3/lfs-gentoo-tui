@@ -162,8 +162,10 @@ const LFS_STEPS = [
         commands: [
             { cmd: 'groupadd lfs', out: [] },
             { cmd: 'useradd -s /bin/bash -g lfs -m -k /dev/null lfs', out: [] },
-            { cmd: 'su - lfs', out: ['lfs@livecd:~$'] },
-            { cmd: 'cat > ~/.bash_profile << "EOF"\nexec env -i HOME=$HOME TERM=$TERM PS1=\'\\u:\\w\\$ \' /bin/bash\nEOF', out: ['lfs@livecd:~$'] }
+            { cmd: 'passwd lfs', out: ['New password:', 'Retype new password:', 'passwd: password updated successfully'] },
+            { cmd: 'chown -v lfs $LFS/{usr{,/*},lib,var,etc,bin,sbin,tools}', out: ["changed ownership of '/mnt/lfs/tools' to lfs"] },
+            { cmd: 'su - lfs', out: [] },
+            { cmd: 'cat > ~/.bash_profile << "EOF"\nexec env -i HOME=$HOME TERM=$TERM PS1=\'\\u:\\w\\$ \' /bin/bash\nEOF', out: [], prompt: 'lfs@livecd ~ $' }
         ]
     },
     {
@@ -236,8 +238,9 @@ const LFS_STEPS = [
 
 const GENTOO_STEPS = [
     {
-        phase: 'PARTITIONING',
+        phase: 'DISK SETUP (GPT + UEFI)',
         weight: 4,
+        prompt: 'livecd ~ #',
         commands: [
             { cmd: 'fdisk /dev/sda', out: ['Welcome to fdisk (util-linux 2.38.1).', 'Command (m for help): n', 'Created a new partition 3 of type \'Linux\' and of size 128G.'] },
             { cmd: 'mkfs.ext4 /dev/sda3', out: ['mke2fs 1.47.0 (5-Feb-2023)', 'Creating filesystem with 33554432 4k blocks...'] },
@@ -245,31 +248,35 @@ const GENTOO_STEPS = [
         ]
     },
     {
-        phase: 'STAGE3 EXTRACTION',
+        phase: 'STAGE3 TARBALL',
         weight: 6,
+        prompt: 'livecd ~ #',
         commands: [
             { cmd: 'cd /mnt/gentoo', out: [] },
-            { cmd: 'wget https://distfiles.gentoo.org/releases/amd64/autobuilds/current-stage3-amd64-openrc/stage3-amd64-openrc-20231105T170102Z.tar.xz', out: ['Resolving distfiles.gentoo.org... 140.211.166.134', 'stage3-amd64-openrc-20231105T170102Z.tar.xz  100%[=====================================>] 311M  12.4MB/s   in 25s'] },
-            { cmd: 'tar xpvf stage3-*.tar.xz --xattrs-include=\'*.*\' --numeric-owner', out: ['x etc/','x bin/','x usr/','Extracting 41208 files... ok'] }
+            { cmd: 'chronyd -q', out: ['2026-11-07T12:00:01Z chronyd version 4.5 starting', '2026-11-07T12:00:03Z System clock wrong by 0.002341 seconds (step)', '2026-11-07T12:00:03Z chronyd exiting'] },
+            { cmd: 'links https://www.gentoo.org/downloads/', out: ['(links) opened text browser, selected stage3-amd64-openrc', '(links) quit'] },
+            { cmd: 'tar xpvf stage3-*.tar.xz --xattrs-include=\'*.*\' --numeric-owner -C /mnt/gentoo', out: ['./', './bin/', './boot/', './dev/', './etc/', './home/', './usr/', '... extracted stage3'] }
         ]
     },
     {
-        phase: 'CHROOT & PORTAGE',
+        phase: 'CHROOT / PORTAGE SYNC / @WORLD',
         weight: 8,
+        prompt: 'livecd /mnt/gentoo #',
         commands: [
             { cmd: 'cp --dereference /etc/resolv.conf /mnt/gentoo/etc/', out: [] },
             { cmd: 'mount --types proc /proc /mnt/gentoo/proc', out: [] },
             { cmd: 'mount --rbind /sys /mnt/gentoo/sys && mount --make-rslave /mnt/gentoo/sys', out: [] },
             { cmd: 'chroot /mnt/gentoo /bin/bash', out: [] },
-            { cmd: 'source /etc/profile', out: [] },
-            { cmd: 'export PS1="(chroot) ${PS1}"', out: [] },
+            { cmd: 'source /etc/profile', out: [], prompt: '(chroot) livecd / #' },
+            { cmd: 'export PS1="(chroot) ${PS1}"', out: [], prompt: '(chroot) livecd / #' },
             { cmd: 'emerge-webrsync', out: ['>>> Syncing repository \'gentoo\' into \'default\'...', 'Fetching most recent snapshot ...', 'Trying to retrieve 20231105 snapshot from https://distfiles.gentoo.org/snapshots ...', '>>> Sync finished'] },
             { cmd: 'emerge --ask --verbose --update --deep --newuse @world', out: ['These are the packages that would be merged, in order:', '[ebuild  N    ] sys-apps/portage-3.0.51', '>>> Emerging (1 of 214) sys-apps/portage-3.0.51', '>>> Installing (1 of 214) sys-apps/portage-3.0.51', 'Done!  All merges completed.'] }
         ]
     },
     {
-        phase: 'KERNEL COMPILATION',
+        phase: 'KERNEL (gentoo-sources)',
         weight: 10,
+        prompt: '(chroot) livecd / #',
         commands: [
             { cmd: 'emerge --ask sys-kernel/gentoo-sources', out: ['>>> Emerging (1 of 1) sys-kernel/gentoo-sources-6.6.30', '>>> Installing (1 of 1) sys-kernel/gentoo-sources-6.6.30'] },
             { cmd: 'cd /usr/src/linux', out: [] },
@@ -280,8 +287,9 @@ const GENTOO_STEPS = [
         ]
     },
     {
-        phase: 'FSTAB & BOOTLOADER',
+        phase: 'SYSTEM CONFIG & GRUB',
         weight: 6,
+        prompt: '(chroot) livecd / #',
         commands: [
             { cmd: 'nano -w /etc/fstab', out: ['[В редакторе вы добавляете UUID=... / ext4 defaults,noatime 0 1]'] },
             { cmd: 'passwd', out: ['New password:', 'Retype new password:', 'passwd: password updated successfully'] },
@@ -291,8 +299,9 @@ const GENTOO_STEPS = [
         ]
     },
     {
-        phase: 'REBOOT',
+        phase: 'REBOOT INTO NEW SYSTEM',
         weight: 4,
+        prompt: '(chroot) livecd / #',
         commands: [
             { cmd: 'exit', out: [] },
             { cmd: 'umount -R /mnt/gentoo', out: [] },

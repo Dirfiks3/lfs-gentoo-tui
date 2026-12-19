@@ -83,9 +83,8 @@
             if (!t) return;
 
             const div = document.createElement('div');
-            const colorKey = (mode || 'out').toUpperCase();
-            div.className = 'log-line log-' + (mode || 'out');
-            div.style.color = CFG.COLORS[colorKey] || CFG.COLORS.OUT;
+            const m = (mode || 'out').toLowerCase();
+            div.className = 'log-line log-' + m;
             // textContent — XSS невозможен
             div.textContent = (text === '' || text == null) ? '\u00a0' : String(text);
 
@@ -219,8 +218,9 @@
             if (!step || !step.commands || !step.commands[State.commandIndex]) return;
 
             const expected = step.commands[State.commandIndex];
+            const prompt = expected.prompt || step.prompt || (State.distro === 'lfs' && State.stepIndex >= 2 && State.stepIndex <= 3 ? 'lfs@livecd ~ $' : (State.distro === 'gentoo' ? 'livecd ~ #' : 'root@livecd ~ #'));
 
-            Term.line('root@livecd:~# ' + raw, 'cmd');
+            Term.line(prompt + ' ' + raw, 'cmd');
             input.value = '';
             State.stats.commandsTyped++;
 
@@ -261,9 +261,13 @@
             if (State.commandIndex >= step.commands.length) {
                 await Engine.completeStep();
             } else {
+                const next = step.commands[State.commandIndex];
+                const p = next.prompt || step.prompt || (State.distro === 'lfs' && State.stepIndex >= 2 && State.stepIndex <= 3 ? 'lfs@livecd ~ $' : 'root@livecd ~ #');
+                const promptEl = Utils.$('install-prompt');
+                if (promptEl) promptEl.textContent = p;
                 input.disabled = false;
                 input.focus();
-                Term.line('[Подсказка: следующая команда "' + step.commands[State.commandIndex].cmd + '"]', 'info');
+                Term.line('hint: ' + p + ' ' + next.cmd, 'dim');
             }
         }
     };
@@ -286,10 +290,14 @@
             State.phaseStart = Date.now();
 
             Term.blank();
-            Term.line('═══════════ [ ФАЗА: ' + step.phase + ' ] ═══════════', 'info');
-            Term.line('[Подсказка: введи "' + step.commands[0].cmd + '"]', 'info');
+            Term.line('─── ' + step.phase + ' ───', 'info');
+            const hint = (step.commands[0].prompt ? step.commands[0].prompt + ' ' : '') + step.commands[0].cmd;
+            Term.line('hint: ' + hint, 'dim');
 
             const input = Utils.$('install-input');
+            const promptEl = Utils.$('install-prompt');
+            const p = step.commands[0].prompt || step.prompt || (State.distro === 'lfs' && State.stepIndex >= 2 && State.stepIndex <= 3 ? 'lfs@livecd ~ $' : 'root@livecd ~ #');
+            if (promptEl) promptEl.textContent = p;
             if (input) { input.disabled = false; input.focus(); }
         },
 
@@ -404,9 +412,13 @@
             Term.progress(0);
             Term.status('START', 0, '--:--:--');
 
-            Term.line('GNU Bash 5.2.15 (x86_64-pc-linux-gnu)', 'out');
-            Term.line('Начинаем установку ' + (distro === 'gentoo' ? 'Gentoo Linux' : 'Linux From Scratch') + '...', 'out');
-            Term.line('Вводи команды вручную. Опечатки не прощаются.', 'info');
+            const label = distro === 'gentoo' ? 'Gentoo Linux (stage3, OpenRC)' : 'Linux From Scratch 12.2';
+            Term.line('livecd ~ # uname -srmo', 'cmd');
+            Term.line('Linux 6.6.52-gentoo-dist x86_64 GNU/Linux', 'out');
+            Term.blank();
+            Term.line('=== ' + label + ' installation session ===', 'ok');
+            Term.line('Type the commands shown in hints. This simulates a real manual install.', 'info');
+            Term.line('Mistyped commands return a shell error. Nothing is auto-executed.', 'info');
 
             const input = Utils.$('install-input');
             if (input) {
