@@ -125,7 +125,7 @@ function getFetchData(distro) {
             packages: '842 (portage)',
             de: 'OpenRC + i3wm',
             wm: 'i3wm',
-            logoColor: '#a855f7'
+            logoColor: '#bdbdbd'
         };
     } else {
         return {
@@ -134,7 +134,7 @@ function getFetchData(distro) {
             packages: '152 (lfs-book)',
             de: 'SysVinit + custom WM',
             wm: 'Custom WM',
-            logoColor: '#4af626'
+            logoColor: '#d8d8d8'
         };
     }
 }
@@ -328,4 +328,4 @@ window.DS_DATA = {
     FF_COLORS: FETCH_COLORS
 };
 
-console.log(`%c[DATA] База данных ${SYSTEM_METADATA.PROJECT_NAME} загружена. Формат: strict commands.`, 'color: #4af626; font-weight: bold;');
+console.log(`%c[DATA] База данных ${SYSTEM_METADATA.PROJECT_NAME} загружена. Формат: strict commands.`, 'color: #d8d8d8; font-weight: bold;');

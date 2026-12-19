@@ -54,23 +54,23 @@ const SystemLogger = (function() {
         switch(type) {
             case "error":
                 prefix = `%c[${timestamp}] [${module}] [ERROR]`;
-                styles = "color: #ff5f56; font-weight: bold;";
+                styles = "color: #ff8a8a; font-weight: bold;";
                 break;
             case "warn":
                 prefix = `%c[${timestamp}] [${module}] [WARN]`;
-                styles = "color: #ffbd2e; font-weight: bold;";
+                styles = "color: #d0d0d0; font-weight: bold;";
                 break;
             case "success":
                 prefix = `%c[${timestamp}] [${module}] [OK]`;
-                styles = "color: #4af626; font-weight: bold;";
+                styles = "color: #d8d8d8; font-weight: bold;";
                 break;
             case "kernel":
                 prefix = `%c[${timestamp}] [KERNEL]`;
-                styles = "color: #58a6ff; font-weight: bold;";
+                styles = "color: #cfcfcf; font-weight: bold;";
                 break;
             case "wm":
                 prefix = `%c[${timestamp}] [WM]`;
-                styles = "color: #a855f7; font-weight: bold;";
+                styles = "color: #bdbdbd; font-weight: bold;";
                 break;
             default:
                 prefix = `%c[${timestamp}] [${module}]`;
@@ -544,7 +544,7 @@ console.log(`
 Добро пожаловать в ядро симулятора lfs-gentoo-tui!
 Версия: ${DS_CONFIG.VERSION} | Сборка: ${DS_CONFIG.BUILD}
 Откройте DevTools (F12), чтобы увидеть системные логи.
-`, 'color: #4af626; font-weight: bold; font-family: monospace; white-space: pre;', 'color: #888;');
+`, 'color: #d8d8d8; font-weight: bold; font-family: monospace; white-space: pre;', 'color: #888;');
 
 // ============================================================================
 // 11. ТОЧКА ВХОДА (Entry Point)

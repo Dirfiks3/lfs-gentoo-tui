@@ -47,7 +47,7 @@
             desc: "Тайловый менеджер. Только клавиатура, только хардкор, черный фон.",
             theme: "theme-i3",
             wallpaper: "#000000",
-            accent: "#4af626", // Зеленый
+            accent: "#d8d8d8", // Зеленый
             font: "'Fira Code', monospace",
             terminalName: "xterm",
             fileManagerName: "ranger",
@@ -60,7 +60,7 @@
             desc: "Максимальная гибкость. Много анимаций, красивые виджеты.",
             theme: "theme-kde",
             wallpaper: "linear-gradient(135deg, #1a0b2e 0%, #0d0d0d 100%)",
-            accent: "#3daee9", // Голубой
+            accent: "#9a9a9a", // Голубой
             font: "'Segoe UI', system-ui, sans-serif",
             terminalName: "Konsole",
             fileManagerName: "Dolphin",
@@ -73,7 +73,7 @@
             desc: "Минимализм, плавность и удобство для повседневной работы.",
             theme: "theme-gnome",
             wallpaper: "linear-gradient(135deg, #2b2b2b 0%, #111111 100%)",
-            accent: "#e95420", // Оранжевый Ubuntu
+            accent: "#b0b0b0", // Оранжевый Ubuntu
             font: "'Ubuntu', system-ui, sans-serif",
             terminalName: "GNOME Terminal",
             fileManagerName: "Nautilus",
@@ -86,7 +86,7 @@
             desc: "Классика. Быстро, стабильно, без лишних наворотов.",
             theme: "theme-xfce",
             wallpaper: "linear-gradient(135deg, #0f2027 0%, #203a43 50%, #2c5364 100%)",
-            accent: "#2ecc71", // Зеленый
+            accent: "#bfbfbf", // Зеленый
             font: "'Arial', sans-serif",
             terminalName: "Xfce Terminal",
             fileManagerName: "Thunar",
@@ -600,13 +600,13 @@
 
             textarea.addEventListener('input', () => {
                 status.textContent = "Не сохранено";
-                status.style.color = "#ff5f56";
+                status.style.color = "#ff8a8a";
             });
 
             saveBtn.onclick = () => {
                 // Имитация сохранения
                 status.textContent = "Сохранено";
-                status.style.color = "#4af626";
+                status.style.color = "#d8d8d8";
                 D.VFS.home[title] = textarea.value; // Обновляем нашу базу данных
                 setTimeout(() => { status.textContent = ""; }, 2000);
             };
@@ -688,7 +688,7 @@
                 const bars = Math.floor(load / 10);
                 cpuBar.textContent = "|".repeat(bars) + ".".repeat(10 - bars);
                 cpuPct.textContent = load + "%";
-                cpuPct.style.color = load > 80 ? '#ff5f56' : de.accent;
+                cpuPct.style.color = load > 80 ? '#ff8a8a' : de.accent;
 
                 const mem = Math.floor(Math.random() * 10) + 40;
                 const memBars = Math.floor(mem / 10);
@@ -930,7 +930,7 @@
 
             overlay.innerHTML = `
                 <div style="text-align: center; max-width: 900px; padding: 20px;">
-                    <h1 style="color: #4af626; margin-bottom: 10px; font-size: 32px;">Установка завершена!</h1>
+                    <h1 style="color: #d8d8d8; margin-bottom: 10px; font-size: 32px;">Установка завершена!</h1>
                     <p style="color: #888; margin-bottom: 40px; font-size: 16px;">Базовая система собрана. Выберите среду рабочего стола для дальнейшей работы.</p>
                     
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
@@ -998,6 +998,7 @@
                 if (app === 'files') Apps.openFiles();
                 if (app === 'settings') Apps.openSettings();
                 if (app === 'htop') Apps.openSystemMonitor();
+                if (app === 'calamares' && window.DS_CALAMARES) window.DS_CALAMARES.open();
             };
         });
 

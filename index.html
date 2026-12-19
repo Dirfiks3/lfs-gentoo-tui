@@ -140,8 +140,9 @@
                     </div>
 
                     <div class="choice-footer">
-                        <p><span class="prompt-sign">root@livecd ~ #</span> <span class="choice-hint" id="choice-hint">select a system to begin...</span><span class="cursor-block">█</span></p>
+                        <p><span class="prompt-sign">root@livecd ~ #</span> <span class="choice-hint" id="choice-hint">select a system to begin...</span><span class="cursor-block">_</span></p>
                         <p class="dim choice-note">Tip: after install you get a small desktop to explore the installed system.</p>
+                        <p class="dim choice-note">Global shortcut: <kbd>Ctrl</kbd>+<kbd>M</kbd> opens live GUI installer (Calamares).</p>
                     </div>
                 </div>
             </div>
@@ -180,7 +181,7 @@
                     <div class="install-helpkeys">
                         <span><kbd>Enter</kbd> run</span>
                         <span><kbd>Tab</kbd> focus</span>
-                        <span class="dim">type commands exactly as shown in the hint</span>
+                        <span class="dim">type commands exactly as shown in the hint | Ctrl+M: Calamares (live GUI)</span>
                     </div>
                 </div>
             </div>
@@ -210,6 +211,10 @@
                 <button class="desk-icon" data-app="about" title="О системе">
                     <div class="di-img"><svg><use href="#icon-info"></use></svg></div>
                     <span class="di-label">System</span>
+                </button>
+                <button class="desk-icon" data-app="calamares" title="Install Gentoo (Calamares)">
+                    <div class="di-img"><svg><use href="#icon-settings"></use></svg></div>
+                    <span class="di-label">Install System</span>
                 </button>
             </div>
 
@@ -393,6 +398,7 @@
     <script src="js/data.js"></script>
     <script src="js/installer.js"></script>
     <script src="js/desktop.js"></script>
+    <script src="js/calamares.js"></script>
     <script src="js/app.js"></script>
 
 </body>
