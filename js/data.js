@@ -208,6 +208,54 @@ const LFS_STEPS = [
         ]
     },
     {
+        phase: 'GLIBC PASS 1 & ADJUSTMENTS',
+        weight: 8,
+        commands: [
+            { cmd: 'cd $LFS/sources && tar -xf glibc-2.38.tar.xz && cd glibc-2.38 && mkdir -v build && cd build', out: ['mkdir: created directory \'build\''] },
+            { cmd: '../configure --prefix=/usr --host=$LFS_TGT --build=$(../scripts/config.guess) --enable-kernel=4.14 --with-headers=$LFS/usr/include libc_cv_slibdir=/usr/lib', out: ['checking build system type... x86_64-pc-linux-gnu', 'checking host system type... x86_64-lfs-linux-gnu'] },
+            { cmd: 'make', out: ['  CC      assert/assert.o', '  CC      ctype/ctype.o', '  CC      stdio-common/printf.o'] },
+            { cmd: 'make DESTDIR=$LFS install', out: ['Installing header files... done'] },
+            { cmd: 'echo \"int main(){return 0;}\" > $LFS/tmp/test.c && $LFS_TGT-gcc $LFS/tmp/test.c -o $LFS/tmp/test && file $LFS/tmp/test', out: ['/mnt/lfs/tmp/test: ELF 64-bit LSB executable, x86-64, dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2'] },
+            { cmd: 'sed \"s|/tools/||\" -i $LFS/tools/libexec/gcc/$LFS_TGT/13.2.0/install-tools/mkheaders', out: [] }
+        ]
+    },
+    {
+        phase: 'BINUTILS & GCC PASS 2',
+        weight: 10,
+        commands: [
+            { cmd: 'cd $LFS/sources && rm -rf binutils-2.41 && tar -xf binutils-2.41.tar.xz && cd binutils-2.41 && mkdir build && cd build', out: [] },
+            { cmd: '../configure --prefix=/usr --with-sysroot=$LFS --target=$LFS_TGT --disable-nls --enable-shared --enable-gprofng=no --disable-werror --enable-new-dtags --enable-default-hash-style=gnu', out: ['checking for a BSD-compatible install... /usr/bin/install -c'] },
+            { cmd: 'make && make DESTDIR=$LFS install', out: ['  CCLD    bfd/libbfd.la', 'Making install in bfd'] },
+            { cmd: 'cd $LFS/sources && rm -rf gcc-13.2.0 && tar -xf gcc-13.2.0.tar.xz && cd gcc-13.2.0', out: [] },
+            { cmd: 'tar -xf ../mpfr-4.2.0.tar.xz && mv mpfr-4.2.0 mpfr && tar -xf ../gmp-6.3.0.tar.xz && mv gmp-6.3.0 gmp && tar -xf ../mpc-1.3.1.tar.gz && mv mpc-1.3.1 mpc', out: [] },
+            { cmd: 'mkdir build && cd build && ../configure --prefix=/usr --target=$LFS_TGT --with-sysroot=$LFS --enable-languages=c,c++ --disable-multilib --disable-bootstrap --with-system-zlib', out: ['checking build system type... x86_64-pc-linux-gnu'] },
+            { cmd: 'make && make DESTDIR=$LFS install', out: ['  CXX     cc1plus', '  LD      cc1'] }
+        ]
+    },
+    {
+        phase: 'CORE UTILITIES & SHELL',
+        weight: 9,
+        commands: [
+            { cmd: 'cd $LFS/sources && tar -xf coreutils-9.4.tar.xz && cd coreutils-9.4 && ./configure --prefix=/usr --host=$LFS_TGT --build=$(build-aux/config.guess)', out: ['checking for a BSD-compatible install... /usr/bin/install -c'] },
+            { cmd: 'make && make DESTDIR=$LFS install', out: ['  CC      src/ls.o', '  CC      src/cat.o'] },
+            { cmd: 'cd $LFS/sources && tar -xf bash-5.2.26.tar.gz && cd bash-5.2.26 && ./configure --prefix=/usr --build=$(support/config.guess) --host=$LFS_TGT --without-bash-malloc', out: [] },
+            { cmd: 'make && make DESTDIR=$LFS install && ln -sv bash $LFS/bin/sh', out: ["'/bin/sh' -> 'bash'"] },
+            { cmd: 'cd $LFS/sources && tar -xf make-4.4.1.tar.gz && cd make-4.4.1 && ./configure --prefix=/usr --host=$LFS_TGT && make && make DESTDIR=$LFS install', out: ['  CC      src/make.o'] }
+        ]
+    },
+    {
+        phase: 'SYSTEM CONFIGURATION FILES',
+        weight: 5,
+        commands: [
+            { cmd: 'cat > /etc/hostname << "EOF"\nlfs\nEOF', out: [] },
+            { cmd: 'cat > /etc/hosts << "EOF"\n127.0.0.1 localhost\n127.0.1.1 lfs.localdomain lfs\nEOF', out: [] },
+            { cmd: 'cat > /etc/fstab << "EOF"\n/dev/sda1 /boot vfat defaults 0 2\n/dev/sda2 / ext4 defaults 0 1\nEOF', out: [] },
+            { cmd: 'cat > /etc/resolv.conf << "EOF"\nnameserver 1.1.1.1\nnameserver 8.8.8.8\nEOF', out: [] },
+            { cmd: 'echo "LFS_VERSION=12.2" > /etc/lfs-release', out: [] },
+            { cmd: 'tzselect', out: ['Please select a continent: 2) Asia', 'Please select a country: 28) Russia', 'Please select a location: 1) Moscow'] }
+        ]
+    },
+    {
         phase: 'KERNEL COMPILATION',
         weight: 12,
         commands: [
@@ -217,6 +265,17 @@ const LFS_STEPS = [
             { cmd: 'make -j$(nproc)', out: ['  CC      init/main.o', '  CC      arch/x86/kernel/head_64.o', '  LD      vmlinux', '  OBJCOPY arch/x86/boot/compressed/vmlinux.bin', 'Kernel: arch/x86/boot/bzImage is ready'] },
             { cmd: 'make modules_install', out: ['  INSTALL drivers/...', '  DEPMOD  6.5.9'] },
             { cmd: 'cp -iv arch/x86/boot/bzImage /boot/vmlinuz-6.5.9-lfs', out: ['\'arch/x86/boot/bzImage\' -> \'/boot/vmlinuz-6.5.9-lfs\''] }
+        ]
+    },
+    {
+        phase: 'BOOT SCRIPTS & UDEV',
+        weight: 6,
+        commands: [
+            { cmd: 'cd /sources && tar -xf eudev-3.2.12.tar.gz && cd eudev-3.2.12 && ./configure --prefix=/usr --sysconfdir=/etc --with-rootlibdir=/usr/lib --enable-split-usr --disable-manpages', out: ['checking for gcc... gcc'] },
+            { cmd: 'make && make install', out: ['  CC      src/udev/udevd.o'] },
+            { cmd: 'udevadm hwdb --update && udevadm trigger', out: [] },
+            { cmd: 'cat > /etc/rc.d/init.d/udev << "EOF"\n#!/bin/sh\n/sbin/udevd --daemon\nEOF', out: [] },
+            { cmd: 'chmod +x /etc/rc.d/init.d/udev', out: [] }
         ]
     },
     {
@@ -274,6 +333,31 @@ const GENTOO_STEPS = [
         ]
     },
     {
+        phase: 'BOOT LOADER SETUP & MAKE.CONF',
+        weight: 5,
+        prompt: '(chroot) livecd / #',
+        commands: [
+            { cmd: 'nano -w /etc/portage/make.conf', out: ['[Editing /etc/portage/make.conf]', 'COMMON_FLAGS="-O2 -pipe -march=native"', 'MAKEOPTS="-j8"', 'USE="X wayland pipewire elogind -systemd"'] },
+            { cmd: 'emerge --ask --update --newuse --deep @world', out: ['>>> Emerging (1 of 214) sys-apps/portage-3.0.51', '>>> Jobs: 214 of 214 complete'] },
+            { cmd: 'eselect profile list', out: ['Available profile symlink targets:', '  [1]  default/linux/amd64/17.1 (stable)', '  [2]  default/linux/amd64/17.1/desktop', '  [8]  default/linux/amd64/17.1/desktop/plasma *'] },
+            { cmd: 'eselect profile set 8', out: ['Setting profile to 8... done.'] },
+            { cmd: 'mkdir -p /etc/portage/package.use && echo "www-client/firefox -system-libjpeg" > /etc/portage/package.use/firefox', out: [] }
+        ]
+    },
+    {
+        phase: 'LOCALIZATION & TIME',
+        weight: 4,
+        prompt: '(chroot) livecd / #',
+        commands: [
+            { cmd: 'nano -w /etc/locale.gen', out: ['[Uncommenting: en_US.UTF-8 UTF-8, ru_RU.UTF-8 UTF-8]'] },
+            { cmd: 'locale-gen', out: ['Generating locales (this might take a while)...', '  en_US.UTF-8... done', '  ru_RU.UTF-8... done'] },
+            { cmd: 'eselect locale list', out: ['  [1]  C', '  [2]  C.utf8', '  [5]  en_US.utf8 *', '  [9]  ru_RU.utf8'] },
+            { cmd: 'eselect locale set 5', out: ['Setting locale to 5... done.'] },
+            { cmd: 'ln -sf /usr/share/zoneinfo/Europe/Moscow /etc/localtime', out: [] },
+            { cmd: 'hwclock --systohc --utc', out: [] }
+        ]
+    },
+    {
         phase: 'KERNEL (gentoo-sources)',
         weight: 10,
         prompt: '(chroot) livecd / #',
@@ -296,6 +380,21 @@ const GENTOO_STEPS = [
             { cmd: 'emerge --ask sys-boot/grub', out: ['>>> Emerging (1 of 1) sys-boot/grub-2.06-r6', '>>> Installing (1 of 1) sys-boot/grub-2.06-r6'] },
             { cmd: 'grub-install --target=x86_64-efi --efi-directory=/boot', out: ['Installation finished. No error reported.'] },
             { cmd: 'grub-mkconfig -o /boot/grub/grub.cfg', out: ['Generating grub configuration file ...', 'Found Gentoo GNU/Linux: 6.6.30-gentoo', 'done'] }
+        ]
+    },
+    {
+        phase: 'INITRAMFS & NETWORK USER SETUP',
+        weight: 6,
+        prompt: '(chroot) livecd / #',
+        commands: [
+            { cmd: 'emerge --ask sys-kernel/dracut', out: ['>>> Emerging (1 of 1) sys-kernel/dracut-059-r4', '>>> Installing (1 of 1) sys-kernel/dracut-059-r4'] },
+            { cmd: 'dracut --kver=6.6.30-gentoo --force', out: ['dracut: Creating initramfs /boot/initramfs-6.6.30-gentoo.img', 'dracut: done'] },
+            { cmd: 'emerge --ask net-misc/networkmanager', out: ['>>> Emerging (1 of 1) net-misc/networkmanager-1.46.0'] },
+            { cmd: 'rc-update add NetworkManager default', out: [' * rc-update: NetworkManager already installed in runlevel `default`'] },
+            { cmd: 'useradd -m -G wheel,audio,video -s /bin/bash user', out: [] },
+            { cmd: 'passwd user', out: ['New password:', 'Retype new password:', 'passwd: password updated successfully'] },
+            { cmd: 'emerge --ask app-misc/fastfetch', out: ['>>> Emerging (1 of 1) app-misc/fastfetch-2.14.0', '>>> Installing (1 of 1) app-misc/fastfetch-2.14.0'] },
+            { cmd: 'rc-update add sshd default', out: [' * rc-update: adding sshd to runlevel default'] }
         ]
     },
     {

@@ -360,53 +360,54 @@
             const node = WM.createWindow({
                 title: de.terminalName,
                 icon: '>_',
-                width: '760px',
-                height: '500px',
+                width: '820px',
+                height: '520px',
                 contentHtml: html
             });
 
             const out = node.querySelector('.term-out');
             const input = node.querySelector('.term-in');
             const prompt = node.querySelector('.prompt');
-            
-            const userName = distro === 'gentoo' ? 'root' : 'lfs';
-            prompt.textContent = `${userName}@${SYSTEM_SETTINGS.hostName}:~$`;
-            prompt.style.color = de.accent;
 
-            const history = [];
+            if (!window.DS_VFS_STATE) {
+                window.DS_VFS_STATE = window.DS_FS ? window.DS_FS.makeFS(distro) : null;
+            }
+            const vfs = window.DS_VFS_STATE;
+            const ctx = { fs: vfs, history: [], bootTime, distro, shell: 'bash' };
+
+            const renderPrompt = () => {
+                prompt.textContent = window.DS_SHELLS ? window.DS_SHELLS.prompt(ctx)
+                    : `${vfs.user}@${vfs.host}:${vfs.cwd}${vfs.user === 'root' ? '# ' : '$ '}`;
+            };
+            renderPrompt();
+
             let historyIndex = -1;
 
-            this.printToTerminal(out, `GNU bash, version 5.2.15 (lfs-gentoo-tui)`);
-            this.printToTerminal(out, `Type <b>help</b> to see available commands.`);
-            this.printToTerminal(out, `Desktop Environment: ${de.name}`);
+            this.printToTerminal(out, `Linux ${vfs ? vfs.host : SYSTEM_SETTINGS.hostName} 6.6.52-gentoo-dist #1 SMP x86_64 GNU/Linux`);
+            this.printToTerminal(out, ``);
+            this.printToTerminal(out, `Last login: ${new Date().toDateString()} on tty1`);
+            this.printToTerminal(out, `Shell: bash 5.2.32  |  Type "help" for commands, "man <cmd>" for manuals.`);
+            this.printToTerminal(out, `Tip: Tab completes commands/files, Ctrl+M opens Calamares GUI.`);
 
             input.addEventListener('keydown', (e) => {
                 if (e.key === 'Enter') {
-                    const cmd = input.value.trim();
-                    this.printToTerminal(out, `<span style="color:${de.accent}">${esc(prompt.textContent)}</span> ${esc(cmd)}`);
-                    
-                    if (cmd) {
-                        history.push(cmd);
-                        historyIndex = history.length;
-                    }
+                    const cmd = input.value;
+                    this.printToTerminal(out, `<span style="color:#d0d0d0">${esc(prompt.textContent)}</span> ${esc(cmd)}`);
+                    if (cmd.trim()) { ctx.history.push(cmd.trim()); historyIndex = ctx.history.length; }
                     input.value = '';
-                    this.executeCommand(cmd, out, node);
-                    
+                    this.executeShellCommand(cmd, out, node, ctx, renderPrompt);
                 } else if (e.key === 'ArrowUp') {
-                    if (historyIndex > 0) {
-                        historyIndex--;
-                        input.value = history[historyIndex];
-                    }
+                    if (historyIndex > 0) { historyIndex--; input.value = ctx.history[historyIndex] || ''; }
                     e.preventDefault();
                 } else if (e.key === 'ArrowDown') {
-                    if (historyIndex < history.length - 1) {
-                        historyIndex++;
-                        input.value = history[historyIndex];
-                    } else {
-                        historyIndex = history.length;
-                        input.value = '';
-                    }
+                    if (historyIndex < ctx.history.length - 1) { historyIndex++; input.value = ctx.history[historyIndex] || ''; }
+                    else { historyIndex = ctx.history.length; input.value = ''; }
                     e.preventDefault();
+                } else if (e.key === 'Tab') {
+                    e.preventDefault();
+                    this.handleTabComplete(input, ctx);
+                } else if (e.key === 'l' && e.ctrlKey) {
+                    e.preventDefault(); out.innerHTML = '';
                 }
             });
 
@@ -422,110 +423,60 @@
             out.scrollTop = out.scrollHeight;
         },
 
-        executeCommand: async function(rawCmd, out, windowNode) {
-            const args = rawCmd.split(/\s+/);
-            const cmd = args[0].toLowerCase();
-            const arg = args[1];
-            const de = DESKTOP_ENVIRONMENTS[currentDEKey];
-
-            switch (cmd) {
-                case '':
-                    break;
-                case 'help':
-                    this.printToTerminal(out, 'Доступные команды:');
-                    this.printToTerminal(out, '  <b>fastfetch</b> - Информация о системе');
-                    this.printToTerminal(out, '  <b>ls</b> - Список файлов в домашней директории');
-                    this.printToTerminal(out, '  <b>cat &lt;file&gt;</b> - Прочитать файл');
-                    this.printToTerminal(out, '  <b>htop</b> - Открыть монитор системы');
-                    this.printToTerminal(out, '  <b>uname -a</b> - Информация о ядре');
-                    this.printToTerminal(out, '  <b>clear</b> - Очистить терминал');
-                    this.printToTerminal(out, '  <b>exit</b> - Закрыть терминал');
-                    break;
-
-                case 'ls':
-                    const files = Object.keys(D.VFS.home);
-                    this.printToTerminal(out, files.map(f => `<span style="color:${de.accent}">${f}</span>`).join('   '));
-                    break;
-
-                case 'cat':
-                    if (!arg) {
-                        this.printToTerminal(out, 'usage: cat &lt;filename&gt;');
-                    } else if (D.VFS.home[arg]) {
-                        D.VFS.home[arg].split('\n').forEach(line => this.printToTerminal(out, esc(line)));
-                    } else {
-                        this.printToTerminal(out, `cat: ${esc(arg)}: No such file or directory`);
-                    }
-                    break;
-
-                case 'htop':
-                    this.printToTerminal(out, 'Starting System Monitor...');
-                    Apps.openSystemMonitor();
-                    break;
-
-                case 'pwd':
-                    this.printToTerminal(out, `/home/${distro === 'gentoo' ? 'root' : 'lfs'}`);
-                    break;
-
-                case 'uname':
-                    if (arg === '-a') {
-                        this.printToTerminal(out, `Linux ${SYSTEM_SETTINGS.hostName} 6.6.30-tui #1 SMP PREEMPT_DYNAMIC x86_64 GNU/Linux`);
-                    } else {
-                        this.printToTerminal(out, 'Linux');
-                    }
-                    break;
-
-                case 'clear':
-                    out.innerHTML = '';
-                    break;
-
-                case 'exit':
-                    WM.closeWindow(windowNode.dataset.winId);
-                    break;
-
-                case 'fastfetch':
-                    this.runFastfetch(out, de);
-                    break;
-
-                default:
-                    this.printToTerminal(out, `bash: ${esc(cmd)}: command not found`);
+        handleTabComplete: function(input, ctx) {
+            const res = window.DS_COMPLETION
+                ? window.DS_COMPLETION.complete(input.value, ctx)
+                : null;
+            if (res) {
+                input.value = res.value;
+                if (res.items.length > 1) {
+                    // Print a compact column of candidates above the prompt
+                    const out = input.closest('.term-app').querySelector('.term-out');
+                    const cols = 6;
+                    const rows = [];
+                    for (let i=0;i<res.items.length;i+=cols) rows.push(res.items.slice(i,i+cols).map(s=>s.padEnd(18)).join(''));
+                    this.printToTerminal(out, esc(rows.join('\n')));
+                }
+                return;
+            }
+            // Fallback
+            const v = input.value;
+            if (!v) return;
+            const parts = v.split(/\s+/);
+            const last = parts[parts.length - 1];
+            if (!last) return;
+            const dirPath = last.includes('/') ? last.slice(0, last.lastIndexOf('/') + 1) : '';
+            const base = last.includes('/') ? last.slice(last.lastIndexOf('/') + 1) : last;
+            const dirNode = window.DS_FS.getNode(ctx.fs, dirPath || ctx.fs.cwd);
+            if (!dirNode || dirNode.type !== 'dir') return;
+            const matches = Object.keys(dirNode.children).filter(n => n.startsWith(base));
+            if (matches.length === 1) {
+                parts[parts.length - 1] = dirPath + matches[0];
+                input.value = parts.join(' ') + ' ';
             }
         },
 
-        runFastfetch: function(out, de) {
-            const data = D.getFetchData(distro);
-            const logo = distro === 'gentoo' ? D.ASCII.gentooLogo : D.ASCII.lfsLogo;
-            
-            const infoLines = [
-                `${SYSTEM_SETTINGS.userName}@${SYSTEM_SETTINGS.hostName}`,
-                `-------------------`,
-                `OS: ${data.os}`,
-                `Host: ${data.host}`,
-                `Kernel: ${data.kernel}`,
-                `Uptime: ${Math.floor((Date.now() - bootTime) / 60000)} mins`,
-                `Packages: ${data.packages}`,
-                `Shell: ${data.shell}`,
-                `Resolution: ${data.resolution}`,
-                `DE: ${de.name}`,
-                `WM: ${de.name}`,
-                `Terminal: ${de.terminalName}`,
-                `CPU: ${data.cpu}`,
-                `GPU: ${data.gpu}`,
-                `Memory: ${data.memory}`
-            ];
-
-            let html = '<pre class="ff-pre" style="line-height: 1.2; font-family: monospace;">\n';
-            const maxLines = Math.max(logo.length, infoLines.length);
-            
-            for (let i = 0; i < maxLines; i++) {
-                const logoPart = (logo[i] || '').padEnd(30);
-                const infoPart = infoLines[i] || '';
-                
-                // Красим логотип в цвет акцента DE
-                html += `<span style="color:${de.accent}; font-weight:bold;">${esc(logoPart)}</span><span style="color:#ddd">${esc(infoPart)}</span>\n`;
+        executeShellCommand: function(rawCmd, out, windowNode, ctx, renderPrompt) {
+            if (!window.DS_SHELL || !ctx.fs) {
+                this.printToTerminal(out, 'Shell not available.');
+                return;
             }
-            html += '</pre>';
-            
-            this.printToTerminal(out, html);
+            const res = window.DS_SHELL.runCommand(rawCmd, ctx);
+            if (res.shell) renderPrompt();
+            if (res.clear) { out.innerHTML = ''; renderPrompt(); return; }
+            if (res.action === 'close') { WM.closeWindow(windowNode.dataset.winId); return; }
+            if (res.action === 'htop') { Apps.openSystemMonitor(); }
+            if (res.action === 'calamares' && window.DS_CALAMARES) { window.DS_CALAMARES.open(); }
+            if (res.action === 'reboot') {
+                this.printToTerminal(out, esc(res.out || 'Rebooting...'));
+                setTimeout(() => location.reload(), 800);
+                return;
+            }
+            if (res.out) {
+                const lines = String(res.out).split('\n');
+                for (const line of lines) this.printToTerminal(out, esc(line));
+            }
+            renderPrompt();
         },
 
         // ---------------------------------------------------------

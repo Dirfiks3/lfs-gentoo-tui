@@ -225,10 +225,43 @@
             State.stats.commandsTyped++;
 
             if (!Parser.match(raw, expected.cmd)) {
+                // Try to run as a normal shell command for realism
+                const shell = window.DS_SHELL;
+                if (shell) {
+                    if (!State.shellCtx) {
+                        const fs = window.DS_FS ? window.DS_FS.makeFS(State.distro) : null;
+                        if (fs) {
+                            // livecd starts in /root or /home/lfs context
+                            fs.cwd = '/root';
+                            fs.user = State.distro === 'lfs' ? 'root' : 'root';
+                            fs.host = 'livecd';
+                        }
+                        State.shellCtx = { fs, history: [], bootTime: Date.now(), distro: State.distro };
+                    }
+                    // handle clear specially
+                    const res = shell.runCommand(raw, State.shellCtx);
+                    if (res.clear) { Term.clear(); Term.line('hint: ' + prompt + ' ' + expected.cmd, 'dim'); return; }
+                    if (res.action === 'calamares' && window.DS_CALAMARES) { window.DS_CALAMARES.open(); }
+                    if (res.action === 'reboot') { Term.line(res.out || 'Rebooting...', 'out'); setTimeout(()=>location.reload(),800); return; }
+                    if (res.out) {
+                        const lines = String(res.out).split('\n');
+                        lines.forEach(l => Term.line(l, 'out'));
+                    } else {
+                        // command ran but no output (like mkdir) - that's fine
+                    }
+                    // If it was an unknown command DS_SHELL already returns "bash: ... command not found"
+                    if (String(res.out||'').includes('command not found')) {
+                        State.stats.errorsMade++;
+                        if (State.stats.errorsMade % 2 === 0) {
+                            Term.line('hint: ' + prompt + ' ' + expected.cmd, 'dim');
+                        }
+                    }
+                    return;
+                }
                 State.stats.errorsMade++;
                 Term.line('bash: ' + raw.split(' ')[0] + ': command not found', 'err');
                 if (State.stats.errorsMade % 3 === 0) {
-                    Term.line('[Подсказка: попробуй "' + expected.cmd + '"]', 'info');
+                    Term.line('hint: ' + prompt + ' ' + expected.cmd, 'dim');
                 }
                 return;
             }

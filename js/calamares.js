@@ -536,7 +536,7 @@
           </div>
           <div class="cal-titlebar-right">
             <span class="cal-titlebar-meta">live session</span>
-            <button class="cal-win-btn" id="calamares-min" title="Minimize">_</button>
+            <button class="cal-win-btn" id="calamares-min" title="Minimize / return to console">_</button>
             <button class="cal-win-btn cal-win-close" id="calamares-close" title="Close (Ctrl+M)">×</button>
           </div>
         </div>
@@ -622,8 +622,20 @@
     if (!overlay) return;
     overlay.classList.add("hidden");
     STATE.active = false;
-    // keep install running? no, pause nothing; just hide. Realistic enough.
     setStatus("Calamares hidden");
+    // Return focus to the active context (installer input or desktop terminal)
+    setTimeout(() => {
+      const installInput = document.getElementById('install-input');
+      const installScreen = document.getElementById('screen-install');
+      if (installScreen && installScreen.classList.contains('active') && installInput && !installInput.disabled) {
+        installInput.focus();
+        return;
+      }
+      const focusedWin = document.querySelector('.app-window.focused .term-in');
+      if (focusedWin) { focusedWin.focus(); return; }
+      const anyTerm = document.querySelector('.app-window .term-in');
+      if (anyTerm) anyTerm.focus();
+    }, 50);
   }
 
   function toggle() {
